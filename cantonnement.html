@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cantonnement et circuit de voie</title>
+<meta name="claude:search" content="Simulateur interactif du cantonnement ferroviaire : la voie 1 découpée en sept cantons, chacun avec un circuit de voie (pile, relais) et un signal à trois feux, plus un carré à deux feux rouges et œilleton qui protège une aiguille où la voie 1bis, elle aussi cantonnée avec un jaune clignotant, rejoint la voie 1. On ajoute des trains, on trace l'itinéraire comme un agent circulation, on immobilise un train ou on simule une panne pour voir la sécurité positive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#5b646b,#a4adb4);--panel:#14191d;--line:light-dark(#dde1e4,#2a3238);--y:#ffc400;--r:#ff3b30;--g:#1fd16a;--c:#3fd0ff;--o:#ff8a3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:24px;margin:28px 0 10px}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html" class="home" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 15px Barlow,system-ui,sans-serif;color:inherit;text-decoration:none;border:1px solid light-dark(#dde1e4,#2a3238);border-radius:10px;padding:0 14px;margin:0 0 12px">← Accueil des simulateurs</a>
+<h1>Le cantonnement : un train par canton, protégé par le circuit de voie</h1>
+<p style="color:var(--mute);margin:8px 0 16px">La voie 1 est découpée en cantons séparés par des joints isolants. Dans chaque canton, une pile alimente un relais à travers les deux rails. Un essieu qui entre court-circuite la pile : le relais tombe, le signal d'entrée du canton passe au rouge et le signal précédent au jaune. Le canton 6 dessert une gare. Au canton 4, le carré C1 protège l'aiguille où la voie 1bis rejoint la voie 1 ; le carré C2 la protège côté voie 1bis.</p>
+
+<style>
+.sim{background:var(--panel);border-radius:14px;padding:10px 6px 4px}
+#sim{display:block;width:100%;min-width:920px;height:auto}
+#sim text{font-family:Barlow,sans-serif}
+.cur{fill:none;stroke-width:3;stroke-dasharray:7 7;animation:flow .6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:light-dark(#f2f4f5,#1c2328);color:var(--ink);cursor:pointer}
+button.on{background:var(--y);color:#14181b;border-color:var(--y)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+label.sp{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+input[type=range]{width:130px;accent-color:var(--y)}
+.faults button{min-height:40px;padding:0 12px;font-size:14px}
+.faults button.on{background:var(--r);border-color:var(--r);color:#fff}
+select{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:light-dark(#f2f4f5,#1c2328);color:var(--ink)}
+.route button.on{background:#fff;color:#14181b;border-color:#14181b}
+.hint{font-size:14px;color:var(--mute);margin:2px 0 0}
+</style>
+<div class="sim scroll"><svg id="sim" viewBox="0 0 1410 590" role="img" aria-label="Voie 1 découpée en sept cantons et voie 1bis à trois cantons, avec circuits de voie, signaux, carrés C1 et C2 et aiguille de raccordement"></svg></div>
+<div class="bar">
+  <button id="play" class="on">Pause</button>
+  <button id="add">Train sur voie 1</button>
+  <button id="add2">Train sur voie 1bis</button>
+  <button id="hold">Immobiliser le train de tête</button>
+  <button id="auto" class="on">Trains en continu (voie 1)</button>
+  <button id="stn" class="on" aria-pressed="true">Arrêt en gare</button>
+  <button id="reset">Réinitialiser</button>
+  <label class="sp">Vitesse <input id="spd" type="range" min="0.5" max="3" step="0.25" value="1"></label>
+</div>
+<div class="bar route"><strong style="font-size:15px">Agent circulation :</strong>
+  <button id="rV1">Tracer voie 1 → voie 1</button>
+  <button id="rV2">Tracer voie 1bis → voie 1</button>
+  <button id="rX">Détruire l'itinéraire</button>
+</div>
+<p class="hint" id="aig" aria-live="polite"></p>
+<div class="bar faults" id="faults"><strong style="font-size:15px">Panne d'alimentation :</strong></div>
+<div class="bar faults"><strong style="font-size:15px">Panne de signal :</strong>
+  <label for="sigSel" style="position:absolute;left:-9999px">Signal</label><select id="sigSel"></select>
+  <button id="fDark">Extinction totale</button>
+  <button id="fDbl">Double indication (vert + jaune)</button>
+  <button id="fCyc">Défilement des indications</button>
+  <button id="fCas">Cascade de feux (se stabilise)</button>
+  <button id="fCasL">Cascade de feux (ne se stabilise pas)</button>
+  <button id="fAdv" style="background:#fff;color:#14181b;border-color:#14181b">Faire avancer le train devant le signal en défaut</button>
+</div>
+<p class="hint" id="sigF">Un signal en défaut est considéré comme fermé : les trains s'arrêtent devant.</p>
+<p class="hint">Une panne (pile hors service, rail cassé, fil coupé) fait aussi tomber le relais : le signal se met au rouge. C'est la sécurité positive : toute défaillance conduit à l'état le plus restrictif. Les boutons « lampe rouge grillée » montrent le rôle de l'œilleton sur C1 et C2.</p>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ok{color:light-dark(#0f8a43,var(--g));font-weight:600}.ko{color:var(--r);font-weight:600}
+ol{padding-left:20px;margin:0}ol li{margin-bottom:8px}
+.asp{display:grid;gap:8px}.asp div{display:flex;gap:10px;align-items:baseline}
+#trains{font-size:15px;color:var(--mute);margin-top:10px}
+</style>
+<div class="grid">
+  <section>
+    <h2>État des cantons, en direct</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Canton</th><th>Circuit de voie</th><th>Relais</th><th>Signal</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div id="trains"></div>
+  </section>
+  <section>
+    <h2>La chaîne de sécurité</h2>
+    <ol>
+      <li><b>Canton libre</b> : le courant de la pile circule dans un rail, traverse la bobine du relais et revient par l'autre rail. Le relais est <span class="ok">excité</span>.</li>
+      <li><b>Un essieu entre</b> : roues et essieu métalliques relient les deux rails. Le courant prend ce chemin plus court, le relais n'est plus alimenté et <span class="ko">tombe</span>.</li>
+      <li><b>Le signal réagit</b> : celui qui protège l'entrée du canton passe au rouge, celui d'avant au jaune.</li>
+    </ol>
+    <h2>Les indications</h2>
+    <div class="asp">
+      <div><span class="dot" style="background:var(--g)"></span><span><b>Vert</b> : voie libre.</span></div>
+      <div><span class="dot" style="background:var(--y)"></span><span><b>Jaune (avertissement)</b> : le signal suivant est fermé, se préparer à s'arrêter.</span></div>
+      <div><span class="dot blink" style="background:var(--y)"></span><span><b>Jaune clignotant</b> : sur la voie 1bis, le canton 2B est court ; le 201B annonce dès le canton 1B que le carré C2 est fermé, pour ralentir plus tôt.</span></div>
+      <div><span class="dot" style="background:var(--r)"></span><span><b>1 feu rouge</b> (avec l'œilleton allumé sur un carré) : canton occupé. Le train marque l'arrêt, puis repart de lui-même en marche à vue et s'arrête à distance du train qui le précède.</span></div>
+      <div><span class="dot blink" style="background:var(--r)"></span><span><b>Rouge clignotant</b> : présenté par le 109 (canton 5 occupé) et le 113 (canton 7 occupé) à la place du rouge fixe. Le train ralentit et le franchit sans s'arrêter, en marche à vue.</span></div>
+      <div><span class="dot" style="background:var(--r);box-shadow:16px 0 0 var(--r);margin-right:22px"></span><span><b>Carré fermé, 2 feux rouges et œilleton blanc éteint</b> : arrêt. Le carré ne s'ouvre que si l'agent circulation a tracé l'itinéraire et que l'aiguille est dans la bonne position. Ouvert, il assure aussi le cantonnement.</span></div>
+    </div>
+    <h2>Le carré et l'aiguille</h2>
+    <p>L'agent circulation trace un itinéraire : l'aiguille ne peut bouger que si le canton 4 est libre, et un itinéraire n'est détruit qu'une fois libéré le canton d'approche du carré (enclenchement d'approche). Tant qu'elle est en manœuvre ou qu'un autre itinéraire est tracé, le carré reste fermé. L'œilleton blanc est allumé en permanence, sauf quand le carré présente ses deux feux rouges. Si une lampe rouge grille, le carré n'affiche plus qu'un feu rouge, mais l'œilleton éteint montre qu'il s'agit bien d'un carré fermé et non d'un simple feu rouge.</p>
+  </section>
+</div>
+</main>
+
+<script>
+{
+const X0=150,L=170,N=7,W=1410,RT=222,RB=266,YC=244,Y2=364,R2T=342,R2B=386,TL=100;
+const XA=680,XJ=780,DIAG=Math.hypot(XJ-XA,YC-Y2),DA=XJ-DIAG,OFF2=XA-DA,DJ2=655-OFF2,B0=220,B1=380,B2=540,BE=655,QS=1008,QE=1150,QSTOP=1130;
+const NUMS=['101','103','105','C1','109','111','113'];
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('sim');
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const tx=(s,a,p)=>{const e=el('text',a,p);e.textContent=s;return e};
+const LAMP={G:'#1fd16a',R:'#ff3b30',R2:'#ff3b30',Y:'#ffc400',O:'#ffffff'},OFFC='#2b2f33';
+const P=(route,d)=>{if(route==='V1'||d>=XJ)return[d,YC];if(d>=DA){const k=(XJ-d)/DIAG;return[XJ-(XJ-XA)*k,YC+(Y2-YC)*k]}return[d+OFF2,Y2]};
+
+const defs=el('defs',{});
+const f=el('filter',{id:'glow',x:'-1',y:'-1',width:'3',height:'3'},defs);
+el('feGaussianBlur',{stdDeviation:'3.5',result:'b'},f);
+const m=el('feMerge',{},f);el('feMergeNode',{in:'b'},m);el('feMergeNode',{in:'SourceGraphic'},m);
+
+const gZ=el('g',{}),gT=el('g',{}),gR=el('g',{}),gE=el('g',{}),gC=el('g',{}),gTr=el('g',{}),gS=el('g',{});
+el('line',{x1:0,x2:W,y1:YC,y2:YC,stroke:'#262a2e','stroke-width':76},gZ);
+el('polyline',{points:`0,${Y2} ${XA},${Y2} ${XJ},${YC}`,fill:'none',stroke:'#262a2e','stroke-width':76,'stroke-linejoin':'round'},gZ);
+for(let x=6;x<W;x+=16)el('rect',{x,y:RT-10,width:8,height:RB-RT+20,fill:'#4a4038',rx:1},gT);
+for(let x=6;x<XA;x+=16)el('rect',{x,y:R2T-10,width:8,height:R2B-R2T+20,fill:'#4a4038',rx:1},gT);
+
+// voie 1bis et aiguille
+for(const[y,yj]of[[R2T,RT],[R2B,RB]]){
+  el('line',{x1:0,x2:B0-3,y1:y,y2:y,stroke:'#7d838a','stroke-width':5},gT);
+  for(const[a,b]of[[B0,B1],[B1,B2],[B2,BE]])el('line',{x1:a+3,x2:b-3,y1:y,y2:y,stroke:'#b9bec4','stroke-width':5},gT);
+  el('polyline',{points:`${BE+3},${y} ${XA},${y} ${XJ},${yj}`,fill:'none',stroke:'#b9bec4','stroke-width':5},gT);
+  for(const x of[B0,B1,B2,BE])el('rect',{x:x-2,y:y-8,width:4,height:16,fill:'#ffc400'},gT);
+}
+const zoneB=el('polyline',{points:`${BE+2},${Y2} ${XA},${Y2} ${XJ},${YC}`,fill:'none',stroke:'transparent','stroke-width':76,'stroke-linejoin':'round'},gZ);
+const rt1=el('path',{d:`M${X0+3*L-14} ${YC}H${X0+4*L}`,stroke:'#fff','stroke-width':4,'stroke-dasharray':'10 6',fill:'none',opacity:0},gR);
+const rt2=el('path',{d:`M640 ${Y2}H${XA}L${XJ} ${YC}H${X0+4*L}`,stroke:'#fff','stroke-width':4,'stroke-dasharray':'10 6',fill:'none',opacity:0},gR);
+const aigT=tx('',{x:792,y:300,'font-size':13,'font-weight':700,fill:'#fff'},gE);
+tx('Voie 1 →',{x:12,y:300,'font-size':15,'font-weight':700,fill:'#eef1f3'},gE);
+tx('Voie 1bis →',{x:12,y:422,'font-size':15,'font-weight':700,fill:'#eef1f3'},gE);
+
+function canton(s,len,rt,name,below){
+  const rb=rt+44,rx=s+30,bx=s+len-26;
+  const zone=el('rect',{x:s,y:rt-16,width:len,height:76,fill:'transparent'},gZ);
+  if(rt===RT)for(const y of[rt,rb])el('line',{x1:s+3,x2:s+len-3,y1:y,y2:y,stroke:'#b9bec4','stroke-width':5},gT);
+  for(const[a,b]of[[rt,rt+7],[rt+37,rb]])el('line',{x1:rx,x2:rx,y1:a,y2:b,stroke:'#8a949b','stroke-width':2},gE);
+  const rbox=el('rect',{x:rx-18,y:rt+7,width:36,height:30,rx:5,fill:'#1fd16a',stroke:'#0b0f12','stroke-width':1.5},gE);
+  tx('R',{x:rx-12,y:rt+27,'font-size':13,'font-weight':700,fill:'#0b0f12'},gE);
+  el('circle',{cx:rx+1,cy:rt+28,r:2,fill:'#0b0f12'},gE);
+  const lever=el('line',{x1:rx+1,y1:rt+28,x2:rx+13,y2:rt+16,stroke:'#0b0f12','stroke-width':2.5,'stroke-linecap':'round'},gE);
+  for(const[a,b]of[[rt,rt+9],[rt+35,rb]])el('line',{x1:bx,x2:bx,y1:a,y2:b,stroke:'#8a949b','stroke-width':2},gE);
+  el('rect',{x:bx-15,y:rt+9,width:30,height:26,rx:4,fill:'#e8e2d0',stroke:'#0b0f12','stroke-width':1.5},gE);
+  el('line',{x1:bx-10,x2:bx+10,y1:rt+18,y2:rt+18,stroke:'#0b0f12','stroke-width':2.5},gE);
+  el('line',{x1:bx-5,x2:bx+5,y1:rt+25,y2:rt+25,stroke:'#0b0f12','stroke-width':4},gE);
+  const cross=el('path',{d:`M${bx-12} ${rt+11}L${bx+12} ${rt+33}M${bx+12} ${rt+11}L${bx-12} ${rt+33}`,stroke:'#ff3b30','stroke-width':3,opacity:0},gE);
+  const cur=el('path',{class:'cur',stroke:'#3fd0ff'},gC);
+  tx('Relais',{x:rx,y:rt-7,'text-anchor':'middle','font-size':11,fill:'#a4adb4'},gE);
+  tx('Pile',{x:bx,y:rt-7,'text-anchor':'middle','font-size':11,fill:'#a4adb4'},gE);
+  const ly=below?rt-40:rt-42;
+  tx(name,{x:s+len/2,y:ly,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#eef1f3'},gE);
+  const st=tx('',{x:s+len/2,y:ly+18,'text-anchor':'middle','font-size':13,'font-weight':600},gE);
+  return{s,rx,bx,rt,rb,zone,rbox,lever,cross,cur,st,name};
+}
+const C=[];for(let i=0;i<N;i++)C.push(canton(X0+i*L,L,RT,'Canton '+(i+1)));
+const CB0=canton(B0,B1-B0,R2T,'Canton 1B',true),CB1=canton(B1,B2-B1,R2T,'Canton 2B',true),CB2=canton(B2,BE-B2,R2T,'Canton 3B',true);
+const CA=[...C,CB0,CB1,CB2];
+// aiguille : lames
+const dg=(y0,y1,f)=>[XA+(XJ-XA)*f,y0+(y1-y0)*f];
+const bladeN=el('g',{},gT),bladeD=el('g',{},gT);
+for(const y of[RT,RB])el('line',{x1:732,y1:y,x2:792,y2:y,stroke:'#e85dff','stroke-width':7,'stroke-linecap':'round'},bladeN);
+for(const[y0,y1]of[[R2T,RT],[R2B,RB]]){const[a,b]=dg(y0,y1,.55);el('polyline',{points:`${a},${b} ${XJ},${y1} 792,${y1}`,fill:'none',stroke:'#e85dff','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'},bladeD)}
+// gare et quai (canton 6)
+{const gG=el('g',{},gE);
+el('rect',{x:QS,y:280,width:QE-QS,height:22,rx:2,fill:'#d9d2c0',stroke:'#8a8475'},gG);
+for(let x=QS+12;x<QE;x+=12)el('line',{x1:x,x2:x,y1:285,y2:302,stroke:'#c2baa6','stroke-width':1},gG);
+el('line',{x1:QS+2,x2:QE-2,y1:284,y2:284,stroke:'#fff','stroke-width':2.5},gG);
+tx('Quai',{x:QS+8,y:298,'font-size':11,'font-weight':700,fill:'#4a463c'},gG);
+const gB=el('g',{transform:'translate(0 14)'},gG);
+el('rect',{x:1000,y:360,width:180,height:5,rx:2,fill:'#3d5a3f'},gB);
+// lampadaires
+for(const x of[1010,1144]){el('rect',{x:x-1.5,y:330,width:3,height:31,fill:'#2b2f33'},gB);el('path',{d:`M${x-6} 331h12l-3-6h-6z`,fill:'#2b2f33'},gB);el('circle',{cx:x,cy:333,r:3,fill:'#ffd27a',filter:'url(#glow)'},gB)}
+// arbre
+el('rect',{x:1162,y:342,width:4,height:19,fill:'#6b4a32'},gB);
+for(const[cx,cy,r]of[[1164,334,10],[1157,340,7],[1171,341,7]])el('circle',{cx,cy,r,fill:'#2f7d4a'},gB);
+// bâtiment voyageurs
+el('rect',{x:1034,y:294,width:6,height:10,fill:'#8c3f2a'},gB);
+el('path',{d:'M1016 318L1030 304H1124L1138 318Z',fill:'#b4553a',stroke:'#7a3424','stroke-width':1},gB);
+el('rect',{x:1020,y:318,width:114,height:42,fill:'#efe6d2',stroke:'#9c8f70'},gB);
+el('rect',{x:1020,y:353,width:114,height:7,fill:'#cbbf9f'},gB);
+el('path',{d:'M1056 310L1077 292L1098 310Z',fill:'#b4553a',stroke:'#7a3424','stroke-width':1},gB);
+el('rect',{x:1060,y:310,width:34,height:50,fill:'#f6efdf',stroke:'#9c8f70'},gB);
+el('circle',{cx:1077,cy:318,r:5.5,fill:'#fff',stroke:'#2b2f33','stroke-width':1.2},gB);
+el('path',{d:'M1077 318V314.5M1077 318H1080',stroke:'#2b2f33','stroke-width':1.2,'stroke-linecap':'round'},gB);
+el('rect',{x:1062,y:326,width:30,height:8,rx:1,fill:'#1d3557'},gB);
+tx('GARE',{x:1077,y:332.5,'text-anchor':'middle','font-size':7,'font-weight':700,fill:'#fff','letter-spacing':1},gB);
+el('path',{d:'M1071 360V344a6 6 0 0 1 12 0V360Z',fill:'#6b4a32'},gB);
+for(const x of[1027,1043,1101,1117]){el('path',{d:`M${x} 348V332a5 5 0 0 1 10 0V348Z`,fill:'#7cc7e0',stroke:'#5b4a35','stroke-width':1.2},gB);el('line',{x1:x+5,x2:x+5,y1:328,y2:348,stroke:'#5b4a35','stroke-width':.8},gB)}
+for(const x of[1027,1043,1101,1117])el('rect',{x:x-1,y:348,width:12,height:2,fill:'#9c8f70'},gB);
+tx('Gare',{x:1077,y:380,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#eef1f3'},gB);}
+for(const[a,b]of[[0,X0-3],[X0+N*L+3,W]])for(const y of[RT,RB])el('line',{x1:a,x2:b,y1:y,y2:y,stroke:'#7d838a','stroke-width':5},gT);
+for(let i=0;i<=N;i++){const x=X0+i*L;for(const y of[RT,RB])el('rect',{x:x-2,y:y-8,width:4,height:16,fill:'#ffc400'},gT)}
+tx('joints isolants',{x:X0+6,y:296,'font-size':11,fill:'#ffc400'},gE);
+
+// signaux
+function signal(mx,kind,num,plate,down){
+  const H=kind==='C'?106:84,top=down?406:122-H,bot=top+H,gap=kind==='C'?20:6;
+  if(down)el('rect',{x:mx-1.5,y:R2B,width:3,height:top-R2B,fill:'#8a949b'},gS);
+  else el('rect',{x:mx-1.5,y:bot,width:3,height:RT-bot,fill:'#8a949b'},gS);
+  el('rect',{x:mx-15,y:top,width:30,height:H,rx:14,fill:'#0b0d0f',stroke:'#5b646b','stroke-width':1.5},gS);
+  const keys=kind==='C'?['R2','G','R','Y']:['G','R','Y'],lamps={};
+  keys.forEach((k,j)=>lamps[k]=el('circle',{cx:mx,cy:top+20+22*j,r:9,fill:OFFC},gS));
+  if(kind==='C'){el('rect',{x:mx-17,y:bot+3,width:13,height:13,rx:3,fill:'#0b0d0f',stroke:'#5b646b'},gS);
+    lamps.O=el('circle',{cx:mx-10.5,cy:bot+9.5,r:3.5,fill:OFFC},gS)}
+  const pw=plate.length>1?30:22;
+  el('rect',{x:mx-pw/2,y:bot+gap,width:pw,height:22,rx:2,fill:'#000',stroke:'#cfd4d8','stroke-width':1},gS);
+  tx(plate,{x:mx,y:bot+gap+17,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'#fff'},gS);
+  el('rect',{x:mx-17,y:bot+gap+26,width:34,height:18,rx:2,fill:'#fff',stroke:'#0b0d0f'},gS);
+  tx(num,{x:mx,y:bot+gap+40,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#0b0d0f'},gS);
+  return{lamps,kind,num};
+}
+const SIG=C.map((c,i)=>Object.assign(signal(c.s-14,i===3?'C':'3',NUMS[i],i===3?'Nf':'F'),{d:c.s-14,routes:i>=4?['V1','V2']:['V1']}));
+const S0B=Object.assign(signal(B0-14,'3','201B','F',true),{d:B0-14-OFF2,routes:['V2']});
+const S1B=Object.assign(signal(B1-14,'3','203B','F',true),{d:B1-14-OFF2,routes:['V2']});
+const S3B=Object.assign(signal(B2-14,'3','205B','F',true),{d:B2-14-OFF2,routes:['V2']});
+const SC2=Object.assign(signal(640,'C','C2','Nf',true),{d:640-OFF2,routes:['V2']});
+const SIGS=[...SIG,S0B,S1B,S3B,SC2].sort((a,b)=>a.d-b.d);
+const SA=[...SIG,S0B,S1B,S3B];SIG[3].fail=false;SC2.fail=false;const ALL=[...SIG,S0B,S1B,S3B,SC2];ALL.forEach(x=>{x.fault=null;x.ft=0;x.inds=x===SIG[4]?['G','Y','RC']:x===SIG[6]?['G','RC']:x===S1B?['G','Y','YC','R']:['G','Y','R'];x.lk=['Y','R','G']});
+
+// UI
+const $=id=>document.getElementById(id);
+const tb=$('tb'),rows=[];
+for(const c of CA){const tr=document.createElement('tr');tr.innerHTML='<td></td><td></td><td></td><td></td>';tr.cells[0].textContent=c.name.replace('Canton ','');tb.appendChild(tr);rows.push(tr)}
+const NC=CA.length,fault=Array(NC).fill(false),fb=$('faults');
+CA.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.name;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{fault[i]=!fault[i];b.classList.toggle('on',fault[i]);b.setAttribute('aria-pressed',fault[i])};fb.appendChild(b)});
+const sel=$('sigSel');ALL.forEach((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(x.kind==='C'?'Carré ':'Signal ')+x.num;sel.appendChild(o)});
+const FT={dark:['fDark','éteint'],double:['fDbl','en double indication'],cycle:['fCyc','en défilement'],cascade:['fCas','en cascade (se stabilise)'],cascadeL:['fCasL','en cascade (ne se stabilise pas)']};
+let advMsg='',advT=0;
+function syncF(){const x=ALL[+sel.value];for(const k in FT){const b=$(FT[k][0]);b.classList.toggle('on',x.fault===k);b.setAttribute('aria-pressed',x.fault===k)}
+  const l=ALL.filter(y=>y.fault).map(y=>y.num+' '+FT[y.fault][1]);
+  $('sigF').textContent=(advMsg?advMsg+' ':'')+(l.length?'Pannes en cours : '+l.join(', ')+'. ':'')+"Un signal en défaut est considéré comme fermé : les trains s'arrêtent devant. Le bouton « Faire avancer le train » autorise le train arrêté devant à le franchir en marche à vue."}
+sel.onchange=syncF;
+for(const k in FT)$(FT[k][0]).onclick=()=>{const x=ALL[+sel.value];x.fault=x.fault===k?null:k;x.ft=T;syncF()};
+$('fAdv').onclick=()=>{let n=0;for(const t of trains){if(t.v>2)continue;
+    const sg=SIGS.filter(q=>q.routes.includes(t.route)).find(q=>q.d>t.head+0.5);
+    if(sg&&sg.fault&&sg.d-t.head<45){t.auth=sg;n++}}
+  advMsg=n?'Train autorisé à franchir le signal en défaut, en marche à vue.':'Aucun train arrêté devant un signal en défaut.';advT=4;syncF()};
+[SIG[3],SC2].forEach(sg=>{const b=document.createElement('button');b.textContent=sg.num+' : lampe rouge grillée';b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{sg.fail=!sg.fail;b.classList.toggle('on',sg.fail);b.setAttribute('aria-pressed',sg.fail)};fb.appendChild(b)});
+
+let stn=true,T=0,trains=[],nid=1,running=true,speed=1,auto=true,nextSpawn=4;
+let route='V1',aig='N',want,moving=0,lockMsg='';
+const occ=Array(NC).fill(false),shuntX=Array(NC).fill(null);
+const VMAX=70,DEC=16,ACC=12;
+const axles=t=>[t.head-14,t.head-36,t.head-TL+36,t.head-TL+14];
+const VN=r=>r==='V1'?'voie 1':'voie 1bis';
+
+function mkTrain(route,head){
+  const g=el('g',{},gTr),t={id:nid++,route,head,v:VMAX*0.8,hold:false,last:'G',g};
+  t.body=el('polyline',{fill:'none',stroke:'rgba(255,196,0,.3)','stroke-width':58,'stroke-linejoin':'round','stroke-linecap':'butt'},g);
+  t.edge=el('polyline',{fill:'none',stroke:'#ffc400','stroke-width':2,'stroke-dasharray':'4 4'},g);
+  t.nose=el('circle',{r:7,fill:'#ffc400'},g);
+  t.ax=[0,1,2,3].map(()=>{const a=el('g',{},g);el('line',{x1:0,x2:0,y1:-22,y2:22,stroke:'#ff8a3d','stroke-width':3},a);
+    for(const y of[-22,22])el('rect',{x:-6,y:y-4,width:12,height:8,rx:2,fill:'#0b0d0f',stroke:'#ff8a3d'},a);return a});
+  t.lab=tx('T'+t.id,{'font-size':14,'font-weight':700,fill:'#ffc400','text-anchor':'middle'},g);
+  trains.push(t);return t;
+}
+const entryFree=r=>trains.filter(t=>t.route===r).every(t=>t.head-TL>40);
+function setRoute(r){if(route===r&&want===undefined)return;want=r}
+function reset(){trains.forEach(t=>t.g.remove());trains=[];nid=1;fault.fill(false);
+  fb.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')});
+  route='V1';aig='N';want=undefined;moving=0;SIG[3].fail=false;SC2.fail=false;ALL.forEach(x=>x.fault=null);advMsg='';syncF();
+  mkTrain('V1',X0+2*L+90);mkTrain('V1',70);nextSpawn=5;holdBtn.classList.remove('on')}
+
+const holdBtn=$('hold');
+$('play').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Lecture';e.target.classList.toggle('on',running)};
+$('add').onclick=()=>{if(entryFree('V1'))mkTrain('V1',-10)};
+$('add2').onclick=()=>{if(entryFree('V2'))mkTrain('V2',-10)};
+$('auto').onclick=e=>{auto=!auto;e.target.classList.toggle('on',auto)};
+$('reset').onclick=reset;
+$('stn').onclick=e=>{stn=!stn;e.target.classList.toggle('on',stn);e.target.setAttribute('aria-pressed',stn)};
+$('spd').oninput=e=>speed=+e.target.value;
+$('rV1').onclick=()=>setRoute('V1');$('rV2').onclick=()=>setRoute('V2');$('rX').onclick=()=>setRoute(null);
+holdBtn.onclick=()=>{const on=trains.filter(t=>t.head>0&&t.head-TL<X0+N*L);if(!on.length)return;
+  const lead=on.reduce((a,b)=>a.head>b.head?a:b),anyHeld=trains.some(t=>t.hold);
+  trains.forEach(t=>t.hold=false);if(!anyHeld)lead.hold=true;holdBtn.classList.toggle('on',!anyHeld)};
+
+function where(t,d){
+  if(t.route==='V2'&&d<XJ){if(d>DJ2)return{i:3,x:null};const x=d+OFF2;return x>B0+3&&x<B1-3?{i:N,x}:x>B1+3&&x<B2-3?{i:N+1,x}:x>B2+3&&x<BE-3?{i:N+2,x}:null}
+  for(let i=0;i<N;i++)if(d>C[i].s+3&&d<C[i].s+L-3)return{i,x:d};return null}
+const closed=a=>a==='R'||a==='R2'||a==='CC'||a==='RC'||a==='D'||a==='DB';
+function state(){
+  occ.fill(false);shuntX.fill(null);const sh=Array(NC).fill(false);
+  for(const t of trains)for(const a of axles(t)){const c=where(t,a);if(!c)continue;sh[c.i]=true;
+    if(c.x!==null&&(shuntX[c.i]===null||c.x>shuntX[c.i]))shuntX[c.i]=c.x}
+  CA.forEach((c,i)=>{c.shunt=sh[i];occ[i]=sh[i]||fault[i]});
+  const open1=route==='V1'&&aig==='N'&&!moving,open2=route==='V2'&&aig==='D'&&!moving;
+  const ov=(x,a)=>{const f=x.fault;if(f==='dark')return'D';if(f==='double')return'DB';
+    if(f==='cycle')return x.inds[Math.floor((T-x.ft)/1.1)%x.inds.length];
+    if(f==='cascade'||f==='cascadeL')return x.lk[Math.floor((T-x.ft)/0.35)%x.lk.length];return a};
+  const A=[];A[6]=ov(SIG[6],occ[6]?'RC':'G');A[5]=ov(SIG[5],occ[5]?'R':closed(A[6])?'Y':'G');A[4]=ov(SIG[4],occ[4]?'RC':closed(A[5])?'Y':'G');
+  A[3]=ov(SIG[3],!open1?'CC':occ[3]?'R':closed(A[4])?'Y':'G');
+  for(let i=2;i>=0;i--)A[i]=ov(SIG[i],occ[i]?'R':closed(A[i+1])?'Y':'G');
+  SIG.forEach((s,i)=>s.asp=A[i]);
+  SC2.asp=ov(SC2,!open2?'CC':occ[3]?'R':closed(A[4])?'Y':'G');
+  S3B.asp=ov(S3B,occ[N+2]?'R':closed(SC2.asp)?'Y':'G');
+  S1B.asp=ov(S1B,occ[N+1]?'R':closed(S3B.asp)?'Y':closed(SC2.asp)?'YC':'G');
+  S0B.asp=ov(S0B,occ[N]?'R':closed(S1B.asp)?'Y':'G');
+}
+
+function step(dt){
+  lockMsg='';T+=dt;
+  for(const x of ALL)if(x.fault==='cascade'&&T-x.ft>=2*x.lk.length*0.35){x.fault=null;syncF()}
+  if(advT>0){advT-=dt;if(advT<=0){advMsg='';syncF()}}
+  if(moving){moving-=dt;if(moving<=0){moving=0;aig=want==='V2'?'D':'N'}}
+  else if(want!==undefined){
+    if(route&&route!==want){if(route==='V1'?occ[2]:occ[N+1]||occ[N+2])lockMsg='Enclenchement d\'approche : un train est engagé vers le carré, l\'itinéraire actuel sera détruit après son passage.';else route=null}
+    if(!route){if(want===null)want=undefined;else{const need=want==='V2'?'D':'N';
+      if(aig===need){route=want;want=undefined}else if(occ[3])lockMsg='Aiguille enclenchée : canton 4 occupé.';else moving=1.6}}}
+  for(const t of trains){
+    const sigs=SIGS.filter(s=>s.routes.includes(t.route));
+    const nx=sigs.find(q=>q.d>t.head+0.5);
+    if(nx&&nx!==t.auth&&!nx.fault&&nx.asp==='R'&&t.v<1&&nx.d-t.head<45&&!t.hold){t.wait=(t.wait||0)+dt;if(t.wait>2){t.auth=nx;t.wait=0}}else t.wait=0;
+    let stop=Infinity;t.by=0;
+    let rc=Infinity;for(const s of sigs)if(s.d>t.head+0.5&&s!==t.auth){if(s.asp==='RC'&&!s.fault){if(rc===Infinity)rc=s.d;continue}if(closed(s.asp)||s.fault){stop=s.d-20;break}}
+    for(const u of trains){if(u===t||u.head<=t.head)continue;
+      const ob=u.route===t.route?u.head-TL:u.head>XJ-40?Math.max(u.head-TL,XJ-40):null;
+      const gp=t.mav||t.auth?45:30;if(ob!==null&&ob-gp<stop){stop=ob-gp;t.by=1}}
+    if(stn&&!t.served&&t.head<QSTOP+1){stop=Math.min(stop,QSTOP);if(Math.abs(t.head-QSTOP)<2&&t.v<1){t.dw=(t.dw||0)+dt;if(t.dw>4)t.served=true}}
+    const va=t.hold?0:Math.min(t.mav?15:VMAX,Math.sqrt(2*DEC*Math.max(0,stop-t.head)),rc<stop?Math.sqrt(225+2*DEC*Math.max(0,rc-t.head)):Infinity);
+    if(t.v>va)t.v=Math.max(va,t.v-DEC*4*dt);else t.v=Math.min(va,t.v+ACC*dt);
+    const old=t.head;t.head+=t.v*dt;
+    for(const s of sigs)if(old<s.d&&t.head>=s.d){t.last=s.asp;if(s===t.auth||(s.asp==='RC'&&!s.fault)){t.auth=null;t.mav=true}else t.mav=false}
+  }
+  trains=trains.filter(t=>{if(t.head-TL>W+10){t.g.remove();return false}return true});
+  if(!trains.some(t=>t.hold))holdBtn.classList.remove('on');
+  if(auto){nextSpawn-=dt;if(nextSpawn<=0&&entryFree('V1')){mkTrain('V1',-10);nextSpawn=6+Math.random()*5}}
+}
+
+function lamps(s){for(const k in s.lamps){const on=s.asp==='D'?false:s.asp==='DB'?(k==='G'||k==='Y'||k==='O'):k==='O'?s.asp!=='CC':s.asp==='CC'?(k==='R'||(k==='R2'&&!s.fail)):s.asp==='YC'?k==='Y':s.asp==='RC'?k==='R':s.asp===k;s.lamps[k].classList.toggle('blink',on&&(s.asp==='YC'||s.asp==='RC'));
+  s.lamps[k].setAttribute('fill',on?LAMP[k]:OFFC);on?s.lamps[k].setAttribute('filter','url(#glow)'):s.lamps[k].removeAttribute('filter')}}
+const ASP={R2:'1 feu rouge (lampe haute)',G:'Vert',Y:'Jaune',YC:'Jaune clignotant',RC:'Rouge clignotant',D:'Éteint (panne)',DB:'Double indication vert + jaune (panne)',R:'1 feu rouge',CC:'Carré fermé'};
+function draw(){
+  CA.forEach((c,i)=>{const r=rows[i],s=SA[i],rt=c.rt,rb=c.rb;
+    c.zone.setAttribute('fill',occ[i]?'rgba(255,59,48,.18)':'transparent');
+    c.rbox.setAttribute('fill',occ[i]?'#5b646b':'#1fd16a');
+    c.lever.setAttribute('y2',occ[i]?rt+36:rt+16);
+    c.cross.setAttribute('opacity',fault[i]?1:0);
+    if(fault[i])c.cur.setAttribute('d','');
+    else if(shuntX[i]!==null){c.cur.setAttribute('d',`M${c.bx} ${rt+9}V${rt}H${shuntX[i]}V${rb}H${c.bx}V${rt+35}`);c.cur.setAttribute('stroke','#ff8a3d')}
+    else if(c.shunt)c.cur.setAttribute('d','');
+    else{c.cur.setAttribute('d',`M${c.bx} ${rt+9}V${rt}H${c.rx}V${rt+7}M${c.rx} ${rt+37}V${rb}H${c.bx}V${rt+35}`);c.cur.setAttribute('stroke','#3fd0ff')}
+    c.st.textContent=occ[i]?'relais désexcité':'relais excité';c.st.setAttribute('fill',occ[i]?'#ff6b61':'#1fd16a');
+    lamps(s);
+    const circ=fault[i]?'Panne : non alimenté':c.shunt?(shuntX[i]===null?'Occupé (essieu sur la branche voie 1bis)':'Occupé (shunté par un essieu)'):'Libre';
+    const key=circ+s.asp+!!s.fail+s.fault;
+    if(r.dataset.k!==key){r.dataset.k=key;
+      r.cells[1].textContent=circ;r.cells[1].className=occ[i]?'ko':'ok';
+      r.cells[2].textContent=occ[i]?'Tombé':'Excité';r.cells[2].className=occ[i]?'ko':'ok';
+      r.cells[3].innerHTML='';const d=document.createElement('span');d.className='dot';d.style.background=({D:'#5b646b'})[s.asp]||LAMP[{CC:'R',YC:'Y',RC:'R',DB:'Y',R2:'R'}[s.asp]||s.asp];
+      r.cells[3].append(d,(s.kind==='C'?'Carré ':'')+s.num+' · '+ASP[s.asp]+(s.asp==='CC'&&s.fail?' (lampe grillée : 1 feu rouge, œilleton éteint)':'')+(s.fault==='cycle'?' (défilement)':s.fault&&s.fault.startsWith('cascade')?' (cascade)':''))}
+  });
+  zoneB.setAttribute('stroke',occ[3]?'rgba(255,59,48,.18)':'transparent');
+  lamps(SC2);
+  const pend=want===undefined?null:want;const show=(p,r)=>{const on=route===r||pend===r;p.setAttribute('opacity',on?(route===r&&pend!==r?.9:.6):0);p.classList.toggle('blink',pend===r&&route!==r)};
+  show(rt1,'V1');show(rt2,'V2');
+  aigT.textContent='Aiguille : '+(moving?'en manœuvre…':aig==='N'?'directe (voie 1)':'déviée (voie 1bis)');
+  aigT.setAttribute('class',moving?'blink':'');
+  bladeN.setAttribute('opacity',aig==='N'?1:0);bladeD.setAttribute('opacity',aig==='D'?1:0);(aig==='N'?bladeN:bladeD).setAttribute('class',moving?'blink':'');
+  const it=(route?`Itinéraire tracé : ${VN(route)} → voie 1.`:'Aucun itinéraire tracé.')+(pend?` Demandé : ${VN(pend)} → voie 1.`:want===null&&route?' Destruction demandée.':'')+(moving?' Aiguille en manœuvre.':'')+(lockMsg?' '+lockMsg:'');
+  $('aig').textContent=`${it} Carré C1 (voie 1) : ${ASP[SIG[3].asp]}. Carré C2 (voie 1bis) : ${ASP[SC2.asp]}.`+[SIG[3],SC2].filter(x=>x.fail&&x.asp==='CC').map(x=>` ${x.num} n'affiche qu'un feu rouge (lampe grillée) : l'œilleton éteint indique toujours un carré fermé.`).join('');
+  $('rV1').classList.toggle('on',route==='V1'||pend==='V1');$('rV2').classList.toggle('on',route==='V2'||pend==='V2');
+  for(const t of trains){
+    const pts=[];for(let d=t.head-TL;d<t.head;d+=8)pts.push(P(t.route,d).join(','));pts.push(P(t.route,t.head).join(','));
+    t.body.setAttribute('points',pts.join(' '));t.edge.setAttribute('points',pts.join(' '));
+    const[hx,hy]=P(t.route,t.head);t.nose.setAttribute('cx',hx);t.nose.setAttribute('cy',hy);
+    axles(t).forEach((a,j)=>{const[x,y]=P(t.route,a);t.ax[j].setAttribute('transform',`translate(${x} ${y})`)});
+    const[mx,my]=P(t.route,t.head-TL/2);t.lab.setAttribute('x',mx);t.lab.setAttribute('y',my-34)}
+  const vis=trains.filter(t=>t.head>0&&t.head-TL<X0+N*L).sort((a,b)=>b.head-a.head);
+  $('trains').textContent=vis.map(t=>{const kmh=Math.round(t.v*2);
+    const msg=t.hold?'immobilisé':stn&&!t.served&&Math.abs(t.head-QSTOP)<3&&kmh<2?'arrêt en gare':(t.mav||t.auth)&&kmh<2&&t.by?'en marche à vue, arrêté à distance du train de devant':t.mav?'marche à vue, allure réduite':t.auth&&kmh<2?'repart en marche à vue':t.wait>0?'marque l\'arrêt devant un feu rouge':kmh<2?'arrêté devant un signal fermé':t.last==='Y'?'a franchi un jaune, ralentit':t.last==='YC'?'a franchi un jaune clignotant, ralentit':stn&&!t.served&&QSTOP-t.head<220&&t.head<QSTOP?'ralentit pour l\'arrêt en gare':'voie libre';
+    return `T${t.id} (${VN(t.route)}) : ${kmh} km/h, ${msg}`}).join('  ·  ');
+}
+
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*speed;prev=now;
+  state();if(running)step(dt);state();draw();requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

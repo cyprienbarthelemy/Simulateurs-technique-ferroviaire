@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateurs ferroviaires</title>
+<meta name="claude:search" content="Page d'accueil de quatre simulateurs ferroviaires interactifs : cantonnement et circuit de voie, passage à niveau automatique, caténaire 25 000 V et sous-stations, indication de direction aux trains. Chaque carte illustrée ouvre un simulateur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#5b646b,#a4adb4);--panel:#14191d;--line:light-dark(#dde1e4,#2a3238);--y:#ffc400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--panel);color:#eef1f3}
+.hd{max-width:1240px;margin:0 auto;padding:36px 16px 30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:760px){.hd{grid-template-columns:minmax(0,1fr)}}
+header h1{font-size:clamp(34px,5.5vw,52px)}
+header p{color:#a4adb4;max-width:60ch;margin:12px 0 0;font-size:17px}
+.hero{width:100%;height:auto;display:block}
+.blink{animation:bl 1.2s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+.run{animation:run 7s linear infinite}@keyframes run{from{transform:translateX(-160px)}to{transform:translateX(520px)}}
+</style>
+<header>
+  <div class="hd">
+    <div>
+      <h1>Simulateurs de signalisation et d'infrastructure ferroviaire</h1>
+      <p>Quatre animations interactives pour comprendre, manipuler et provoquer des situations normales ou dégradées : du circuit de voie à la caténaire, du passage à niveau à l'indication de direction.</p>
+    </div>
+    <svg class="hero" viewBox="0 0 480 200" role="img" aria-label="Train passant devant un signal au jaune sous la caténaire">
+      <rect width="480" height="200" fill="#14191d"/>
+      <line x1="0" x2="480" y1="52" y2="52" stroke="#3fd0ff" stroke-width="2"/>
+      <line x1="0" x2="480" y1="74" y2="74" stroke="#3fd0ff" stroke-width="3"/>
+      <g stroke="#3fd0ff" stroke-width="1" opacity=".5"><line x1="40" x2="40" y1="52" y2="74"/><line x1="120" x2="120" y1="52" y2="74"/><line x1="200" x2="200" y1="52" y2="74"/><line x1="280" x2="280" y1="52" y2="74"/><line x1="360" x2="360" y1="52" y2="74"/><line x1="440" x2="440" y1="52" y2="74"/></g>
+      <line x1="0" x2="480" y1="150" y2="150" stroke="#b9bec4" stroke-width="4"/>
+      <g fill="#4a4038"><rect x="10" y="152" width="9" height="4"/><rect x="40" y="152" width="9" height="4"/><rect x="70" y="152" width="9" height="4"/><rect x="100" y="152" width="9" height="4"/><rect x="130" y="152" width="9" height="4"/><rect x="160" y="152" width="9" height="4"/><rect x="190" y="152" width="9" height="4"/><rect x="220" y="152" width="9" height="4"/><rect x="250" y="152" width="9" height="4"/><rect x="280" y="152" width="9" height="4"/><rect x="310" y="152" width="9" height="4"/><rect x="340" y="152" width="9" height="4"/><rect x="370" y="152" width="9" height="4"/><rect x="400" y="152" width="9" height="4"/><rect x="430" y="152" width="9" height="4"/><rect x="460" y="152" width="9" height="4"/></g>
+      <g class="run">
+        <path d="M0 100H118Q134 100 140 118V146H0Z" fill="#f2f4f5" stroke="#0b0f12" stroke-width="1.5"/>
+        <rect x="-110" y="100" width="108" height="46" fill="#f2f4f5" stroke="#0b0f12" stroke-width="1.5"/>
+        <rect x="-110" y="132" width="250" height="10" fill="#1d4fa3"/><rect x="-110" y="129" width="250" height="3" fill="#ffc400"/>
+        <rect x="-100" y="108" width="90" height="13" rx="3" fill="#1b2b38"/><rect x="8" y="108" width="96" height="13" rx="3" fill="#1b2b38"/>
+        <path d="M112 103Q126 104 133 118H117Z" fill="#1b2b38"/>
+        <path d="M30 100L44 88L32 76M58 100L44 88" fill="none" stroke="#cfd4d8" stroke-width="2.5"/>
+        <circle cx="-80" cy="147" r="5" fill="#3a3f45"/><circle cx="-40" cy="147" r="5" fill="#3a3f45"/><circle cx="40" cy="147" r="5" fill="#3a3f45"/><circle cx="110" cy="147" r="5" fill="#3a3f45"/>
+      </g>
+      <rect x="418" y="152" width="3" height="22" fill="#8a949b"/>
+      <rect x="406" y="86" width="26" height="66" rx="12" fill="#0b0d0f" stroke="#5b646b"/>
+      <circle cx="419" cy="100" r="7" fill="#2b2f33"/><circle cx="419" cy="119" r="7" fill="#2b2f33"/><circle cx="419" cy="138" r="7" fill="#ffc400" class="blink"/>
+    </svg>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#fff,#151b20);transition:transform .15s,box-shadow .15s}
+a.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+a.card:focus-visible{outline:3px solid #3fd0ff;outline-offset:3px}
+.card svg{display:block;width:100%;height:auto;background:#14191d}
+.card .tx{padding:14px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h2{font-size:25px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card ul{margin:0;padding-left:18px;font-size:15px}
+.card .go{margin-top:auto;font-weight:700;color:light-dark(#1d4fa3,#ffc400)}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}
+</style>
+<main>
+  <div class="cards">
+    <a class="card" href="cantonnement.html">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <line x1="0" x2="320" y1="96" y2="96" stroke="#b9bec4" stroke-width="3"/><line x1="0" x2="320" y1="118" y2="118" stroke="#b9bec4" stroke-width="3"/>
+        <rect x="108" y="90" width="4" height="34" fill="#ffc400"/><rect x="228" y="90" width="4" height="34" fill="#ffc400"/>
+        <rect x="112" y="88" width="116" height="38" fill="rgba(255,59,48,.18)"/>
+        <rect x="150" y="98" width="24" height="18" rx="3" fill="#5b646b" stroke="#0b0f12"/><rect x="200" y="98" width="20" height="18" rx="3" fill="#e8e2d0" stroke="#0b0f12"/>
+        <rect x="120" y="86" width="70" height="42" rx="8" fill="rgba(255,196,0,.3)" stroke="#ffc400"/>
+        <rect x="96" y="14" width="20" height="56" rx="10" fill="#0b0d0f" stroke="#5b646b"/><circle cx="106" cy="26" r="6" fill="#2b2f33"/><circle cx="106" cy="42" r="6" fill="#ff3b30"/><circle cx="106" cy="58" r="6" fill="#2b2f33"/>
+        <rect x="216" y="14" width="20" height="56" rx="10" fill="#0b0d0f" stroke="#5b646b"/><circle cx="226" cy="26" r="6" fill="#1fd16a"/><circle cx="226" cy="42" r="6" fill="#2b2f33"/><circle cx="226" cy="58" r="6" fill="#2b2f33"/>
+        <rect x="-4" y="14" width="20" height="56" rx="10" fill="#0b0d0f" stroke="#5b646b" transform="translate(16 0)"/><circle cx="22" cy="26" r="6" fill="#2b2f33"/><circle cx="22" cy="42" r="6" fill="#2b2f33"/><circle cx="22" cy="58" r="6" fill="#ffc400"/>
+        <text x="160" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#ffc400" font-family="Barlow">canton occupé</text>
+      </svg>
+      <div class="tx">
+        <h2>Cantonnement et circuit de voie</h2>
+        <p>Le principe du block automatique : un train par canton, détecté par le circuit de voie.</p>
+        <ul><li>Pile, relais, essieux shunteurs, sécurité positive</li><li>Signaux F, carrés C1 et C2, œilleton, voie 1bis</li><li>Gare, rouge clignotant, pannes de signaux</li></ul>
+        <span class="go">Ouvrir le simulateur →</span>
+      </div>
+    </a>
+    <a class="card" href="passage-a-niveau.html">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <rect x="0" y="52" width="320" height="50" fill="#2b2f33"/>
+        <line x1="0" x2="320" y1="64" y2="64" stroke="#b9bec4" stroke-width="3"/><line x1="0" x2="320" y1="90" y2="90" stroke="#b9bec4" stroke-width="3"/>
+        <rect x="130" y="0" width="60" height="150" fill="#3a3f45"/><line x1="160" x2="160" y1="0" y2="48" stroke="#e8e8e8" stroke-width="2" stroke-dasharray="10 8"/><line x1="160" x2="160" y1="106" y2="150" stroke="#e8e8e8" stroke-width="2" stroke-dasharray="10 8"/>
+        <line x1="130" y1="44" x2="160" y2="44" stroke="#fff" stroke-width="5"/><line x1="134" y1="44" x2="160" y2="44" stroke="#e11" stroke-width="5" stroke-dasharray="5 5"/>
+        <line x1="190" y1="110" x2="160" y2="110" stroke="#fff" stroke-width="5"/><line x1="186" y1="110" x2="160" y2="110" stroke="#e11" stroke-width="5" stroke-dasharray="5 5"/>
+        <rect x="139" y="12" width="14" height="24" rx="5" fill="#e63946" stroke="#0b0f12"/>
+        <g transform="translate(108 24)"><rect x="-12" y="-3" width="24" height="5" fill="#fff" stroke="#e11" transform="rotate(45)"/><rect x="-12" y="-3" width="24" height="5" fill="#fff" stroke="#e11" transform="rotate(-45)"/><circle cy="16" r="6" fill="#ff3b30" class="blink"/></g>
+        <rect x="200" y="62" width="120" height="30" rx="6" fill="#3fd0ff"/>
+        <rect x="20" y="58" width="80" height="38" fill="none" stroke="#3fd0ff" stroke-dasharray="5 4"/>
+        <rect x="30" y="86" width="12" height="8" rx="2" fill="#ffc400"/>
+        <text x="60" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#3fd0ff" font-family="Barlow">zone courte</text>
+      </svg>
+      <div class="tx">
+        <h2>Passage à niveau automatique</h2>
+        <p>Deux voies, deux sens : de la pédale d'annonce à la réouverture des barrières.</p>
+        <ul><li>Feux, barrières d'entrée puis de sortie</li><li>Zones courtes : contre-sens et trains lents</li><li>Anomalies : barrière brisée, non-fermeture, feux en panne</li></ul>
+        <span class="go">Ouvrir le simulateur →</span>
+      </div>
+    </a>
+    <a class="card" href="catenaire-25kv.html">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <line x1="0" x2="320" y1="12" y2="12" stroke="#e85d5d" stroke-width="2"/><line x1="0" x2="320" y1="20" y2="20" stroke="#f2c14e" stroke-width="2"/><line x1="0" x2="320" y1="28" y2="28" stroke="#6fb7ff" stroke-width="2"/>
+        <rect x="40" y="38" width="64" height="40" rx="5" fill="#1c242b" stroke="#4b5660"/><circle cx="62" cy="52" r="7" fill="none" stroke="#cfd4d8" stroke-width="2"/><circle cx="62" cy="62" r="7" fill="none" stroke="#ff8a3d" stroke-width="2"/>
+        <rect x="212" y="38" width="64" height="40" rx="5" fill="#1c242b" stroke="#4b5660"/><circle cx="234" cy="52" r="7" fill="none" stroke="#cfd4d8" stroke-width="2"/><circle cx="234" cy="62" r="7" fill="none" stroke="#3fd0ff" stroke-width="2"/>
+        <line x1="0" x2="148" y1="96" y2="96" stroke="#ff8a3d" stroke-width="3"/><line x1="172" x2="320" y1="96" y2="96" stroke="#3fd0ff" stroke-width="3"/><line x1="148" x2="172" y1="96" y2="96" stroke="#6b737a" stroke-width="3"/>
+        <rect x="144" y="92" width="8" height="8" rx="2" fill="#8c5a2b"/><rect x="168" y="92" width="8" height="8" rx="2" fill="#8c5a2b"/>
+        <path d="M80 78V96M252 78V96" stroke-dasharray="4 4" stroke="#cfd4d8" stroke-width="2"/>
+        <line x1="0" x2="320" y1="140" y2="140" stroke="#b9bec4" stroke-width="3"/>
+        <path d="M70 116H150Q162 116 166 128V138H70Z" fill="#f2f4f5" stroke="#0b0f12"/><rect x="70" y="128" width="96" height="6" fill="#1d4fa3"/>
+        <path d="M100 116L112 106L102 97M124 116L112 106" fill="none" stroke="#ff8a3d" stroke-width="2.5"/>
+        <rect x="88" y="120" width="40" height="8" rx="4" fill="#0f8a43"/>
+        <text x="160" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Barlow">zone neutre</text>
+      </svg>
+      <div class="tx">
+        <h2>Caténaire 25 000 V et sous-stations</h2>
+        <p>Du réseau national au pantographe, piloté par le régulateur sous-stations.</p>
+        <ul><li>Phases, sections de séparation, signalisation « coupez courant »</li><li>Défauts, réenclenchement automatique, coupure d'urgence</li><li>Sous-secteurs et SNOP</li></ul>
+        <span class="go">Ouvrir le simulateur →</span>
+      </div>
+    </a>
+    <a class="card" href="indication-direction.html">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <line x1="0" x2="320" y1="70" y2="70" stroke="#b9bec4" stroke-width="3"/>
+        <polyline points="200,70 250,30 320,30" fill="none" stroke="#b9bec4" stroke-width="3"/>
+        <line x1="182" x2="214" y1="70" y2="59" stroke="#e85dff" stroke-width="5" stroke-linecap="round"/>
+        <rect x="18" y="82" width="46" height="46" rx="3" fill="#1b2229" stroke="#5b646b"/><rect x="28" y="92" width="24" height="24" transform="rotate(45 40 104)" fill="#e8ebee"/><text x="40" y="109" text-anchor="middle" font-size="13" font-weight="700" fill="#000" font-family="Barlow">100</text>
+        <path d="M92 94a11 11 0 0 1 11-11H123a11 11 0 0 1 11 11v1a11 11 0 0 1-11 11H112V138H92Z" fill="#0b0d0f" stroke="#5b646b"/><circle cx="102" cy="94" r="6" fill="#ffc400"/><circle cx="124" cy="94" r="6" fill="#ffc400"/>
+        <path d="M152 92a11 11 0 0 1 22 0V108C174 118 162 116 162 126V134a9 9 0 0 1-18 0V126C144 114 152 118 152 108Z" fill="#0b0d0f" stroke="#5b646b"/><circle cx="163" cy="92" r="5.5" fill="#ffc400" class="blink"/><circle cx="163" cy="107" r="5.5" fill="#ffc400" class="blink"/>
+        <rect x="232" y="86" width="44" height="44" fill="#050607" stroke="#9aa0a6" stroke-width="2"/><polyline points="240,94 251,110 251,124" fill="none" stroke="#f3e3a2" stroke-width="4" stroke-linecap="round"/>
+        <text x="296" y="24" text-anchor="end" font-size="11" font-weight="700" fill="#fff" font-family="Barlow">B</text><text x="312" y="62" text-anchor="end" font-size="11" font-weight="700" fill="#fff" font-family="Barlow">A</text>
+      </svg>
+      <div class="tx">
+        <h2>Indiquer la direction aux trains</h2>
+        <p>Une aiguille protégée par un carré, plusieurs façons d'annoncer la direction et la vitesse.</p>
+        <ul><li>TIV à distance mobile et TIV de rappel</li><li>Ralentissement et rappel 30 / 60, solution 2 bis</li><li>TIDD et indicateurs de direction, pannes</li></ul>
+        <span class="go">Ouvrir le simulateur →</span>
+      </div>
+    </a>
+  </div>
+</main>
+<footer>Distances, vitesses et durées sont adaptées pour la démonstration. Les simulateurs fonctionnent hors ligne : gardez les cinq fichiers dans le même dossier.</footer>
+</body>
+</html>

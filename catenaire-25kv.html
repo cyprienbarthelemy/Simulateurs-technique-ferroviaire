@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caténaire 25 000 V et sous-stations</title>
+<meta name="claude:search" content="Simulateur interactif de l'alimentation électrique 25 kV d'une ligne ferroviaire : réseau de transport triphasé, sous-stations qui alimentent chacune un secteur sur une phase différente, sections de séparation avec zone neutre et signalisation « coupez courant », train électrique qui ouvre son disjoncteur, et pupitre du régulateur sous-stations avec disjoncteurs, sectionneurs et verrouillages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#5b646b,#a4adb4);--panel:#14191d;--line:light-dark(#dde1e4,#2a3238);--y:#ffc400;--r:#ff3b30;--g:#1fd16a;--c:#3fd0ff;--pA:#ff8a3d;--pB:#3fd0ff;--pC:#c78bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:24px;margin:28px 0 10px}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html" class="home" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 15px Barlow,system-ui,sans-serif;color:inherit;text-decoration:none;border:1px solid light-dark(#dde1e4,#2a3238);border-radius:10px;padding:0 14px;margin:0 0 12px">← Accueil des simulateurs</a>
+<h1>La caténaire 25 000 V : du réseau national au pantographe</h1>
+<p style="color:var(--mute);margin:8px 0 16px">Le réseau de transport triphasé alimente des sous-stations. Chacune transforme la haute tension en 25 kV monophasé, prélevé sur une phase différente de celle de ses voisines. Les secteurs ne doivent jamais être mis en contact : des sections de séparation les isolent, et le train les franchit disjoncteur ouvert. Le régulateur sous-stations commande l'ensemble depuis son central.</p>
+
+<style>
+.sim{background:var(--panel);border-radius:14px;padding:10px 6px 4px}
+#sim{display:block;width:100%;min-width:900px;height:auto}
+#sim text{font-family:Barlow,sans-serif}
+.flow{animation:fl .8s linear infinite}@keyframes fl{to{stroke-dashoffset:-16}}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.2}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:light-dark(#f2f4f5,#1c2328);color:var(--ink);cursor:pointer}
+button.on{background:var(--y);color:#14181b;border-color:var(--y)}
+button.bad{background:var(--r);color:#fff;border-color:var(--r)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+label.sp{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+input[type=range]{width:130px;accent-color:var(--y)}
+#train{font:600 16px Barlow,sans-serif;margin:6px 0 0}
+</style>
+<div class="sim scroll"><svg id="sim" viewBox="0 0 1400 560" role="img" aria-label="Réseau triphasé, trois sous-stations, caténaire en trois secteurs de trois sous-secteurs, séparés par des sections de séparation, signalisation et train électrique"></svg></div>
+<p id="train" aria-live="polite"></p>
+<div class="bar">
+  <button id="play" class="on">Pause</button>
+  <button id="forget">Le conducteur oublie d'ouvrir le disjoncteur</button>
+  <button id="restart" style="background:#fff;color:#14181b;border-color:#14181b">Faire repartir le train</button>
+</div>
+<div class="bar"><strong style="font-size:15px">Défaut sur la caténaire :</strong>
+  <label for="dsec" style="position:absolute;left:-9999px">Sous-secteur</label>
+  <select id="dsec" style="font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;padding:0 10px;border:1px solid var(--line);background:light-dark(#f2f4f5,#1c2328);color:var(--ink)"></select>
+  <button id="dfug">Défaut fugitif</button>
+  <button id="dperm">Défaut permanent</button>
+  <button id="dclr">Lever le défaut</button>
+  <button id="reset">Réinitialiser</button>
+  <label class="sp">Vitesse <input id="spd" type="range" min="0.5" max="3" step="0.25" value="1"></label>
+</div>
+
+<style>
+.css{background:#0d1a24;color:#d8e6ef;border-radius:14px;padding:16px;margin-top:8px;border:2px solid #1f3a4d}
+.css h2{color:#fff;margin:0 0 4px}
+.css .sub{color:#8fb0c4;font-size:14px;margin:0 0 12px}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.card{background:#13293a;border-radius:10px;padding:10px 12px;border-left:6px solid var(--k,#555)}
+.card b{display:block;font-size:17px}
+.card span{display:block;font-size:14px;color:#a9c3d3;margin:2px 0 8px}
+.card button{width:100%;background:#1f3a4d;color:#fff;border-color:#2e5570}
+.card button.open{background:#5b646b;border-color:#5b646b}
+.card button.closed{background:#0f8a43;border-color:#0f8a43}
+#log{margin:12px 0 0;padding:10px 12px;background:#08121a;border-radius:10px;font:14px/1.5 ui-monospace,Menlo,monospace;min-height:5.5em;color:#9fe3ff}
+#log div.al{color:#ff6b61;font-weight:700}
+button.emerg{background:#d62828;color:#fff;border:3px solid #ffd2d2;font-size:18px;letter-spacing:.5px;min-height:52px;padding:0 24px;border-radius:12px}
+.css select.dark{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;padding:0 10px;background:#13293a;color:#fff;border:1px solid #2e5570}
+.css button{background:#1f3a4d;color:#fff;border-color:#2e5570}
+.css button.snop{background:#ffc400;color:#14181b;border-color:#ffc400}
+.card.sm b{font-size:15px}
+#msg{color:#ffc400;font-weight:600;min-height:1.5em;margin:10px 0 0}
+</style>
+<section class="css">
+  <h2>Central sous-stations : pupitre du régulateur</h2>
+  <p class="sub">Télécommande des disjoncteurs des sous-stations, des sectionneurs des sous-secteurs et des sections de séparation.</p>
+  <div class="bar"><button id="emerg" class="emerg">COUPURE D'URGENCE</button></div>
+  <div class="bar"><strong>SNOP :</strong>
+    <label for="snopSel" style="position:absolute;left:-9999px">Zone de l'incident</label>
+    <select id="snopSel" class="dark"></select>
+    <button id="snopGo" class="snop">Réaliser la SNOP</button>
+    <button id="snopEnd">Lever la SNOP</button>
+  </div>
+  <div class="cg" id="cg"></div>
+  <p id="msg" aria-live="polite"></p>
+  <div id="log" aria-live="polite"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+ol{padding-left:20px;margin:0}ol li{margin-bottom:8px}
+.sig{display:grid;gap:10px}.sig div{display:flex;gap:12px;align-items:center}
+.sig svg{flex:none}
+.note{font-size:14px;color:var(--mute)}
+</style>
+<div class="grid">
+  <section>
+    <h2>De la centrale à la caténaire</h2>
+    <ol>
+      <li><b>Réseau de transport</b> : trois phases à 225 ou 400 kV, en courant alternatif 50 Hz.</li>
+      <li><b>Sous-station</b> : un transformateur prélève la tension entre deux conducteurs du réseau et la ramène à 25 kV monophasé. Les sous-stations successives utilisent des phases différentes pour équilibrer la charge du réseau national.</li>
+      <li><b>Secteur</b> : chaque sous-station alimente son secteur de caténaire par un disjoncteur. Le courant revient par les rails.</li>
+      <li><b>Section de séparation</b> : une zone neutre isolée sépare deux secteurs de phases différentes. Les relier provoquerait un court-circuit entre phases.</li>
+      <li><b>Réenclenchement automatique</b> : après un déclenchement sur défaut, le disjoncteur de la sous-station se referme seul, une seule fois, au bout de quelques secondes. Sur un défaut fugitif, la tension revient. Sur un défaut permanent, il redéclenche : le régulateur reprend la main, et le train privé de tension s'arrête.</li>
+      <li><b>Sous-secteurs</b> : chaque secteur est découpé en sous-secteurs, reliés par des sectionneurs télécommandés. On peut ainsi isoler une petite partie de la caténaire sans priver tout le secteur.</li>
+      <li><b>Coupure d'urgence</b> : le régulateur ouvre d'un coup les disjoncteurs de toutes les sous-stations. Aucun réenclenchement automatique n'a lieu.</li>
+      <li><b>SNOP</b> (section neutre opérationnelle de protection) : le régulateur met hors tension le sous-secteur de l'incident et les sous-secteurs adjacents, ouvre et consigne les sectionneurs qui les bordent, puis réalimente le reste de la ligne. Les sous-secteurs adjacents servent de tampon : un pantographe qui ponte un sectionnement depuis la partie sous tension ne peut pas atteindre la zone de l'incident, où le personnel est protégé.</li>
+      <li><b>Régulateur sous-stations</b> : depuis le central, il ouvre et ferme les disjoncteurs et les sectionneurs. Il peut alimenter un secteur privé de sa sous-station par la sous-station voisine, à condition que ce secteur soit hors tension.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Signalisation « coupez courant »</h2>
+    <div class="sig">
+      <div><svg width="64" height="40" viewBox="0 0 64 40"><rect x="10" y="4" width="44" height="32" fill="#fff" stroke="#000" stroke-width="1.5"/><text x="32" y="18" font-size="10" font-weight="700" text-anchor="middle" font-family="Barlow">SEC<tspan font-size="7" dy="-3">t</tspan><tspan dy="3">A</tspan></text><text x="32" y="31" font-size="10" font-weight="700" text-anchor="middle" font-family="Barlow">1000 m</text></svg><span><b>Pancarte à distance « Sectionnement à … m »</b> : le conducteur réduit puis coupe la traction.</span></div>
+      <div><svg width="64" height="40" viewBox="0 0 64 40"><rect x="16" y="4" width="32" height="32" fill="#000"/><rect x="18" y="6" width="28" height="28" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M20 20L24 12H40L44 20L40 28H24Z" fill="#fff"/><rect x="26" y="15" width="4" height="4" fill="#000"/><rect x="34" y="15" width="4" height="4" fill="#000"/><rect x="26" y="22" width="12" height="3" fill="#000"/></svg><span><b>Signal d'exécution</b> : le disjoncteur doit être ouvert avant de l'atteindre.</span></div>
+      <div><svg width="64" height="40" viewBox="0 0 64 40"><rect x="16" y="4" width="32" height="32" fill="#000"/><rect x="18" y="6" width="28" height="28" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M32 8L39 13V27L32 32L25 27V13Z" fill="#fff"/><path d="M28.5 14V22a3.5 3.5 0 0 0 7 0V14" fill="none" stroke="#000" stroke-width="2.5"/></svg><span><b>Signal de fin de parcours</b> : le pantographe a franchi la zone, le disjoncteur peut être refermé.</span></div>
+      <div><svg width="64" height="40" viewBox="0 0 64 40"><rect x="12" y="8" width="40" height="24" fill="#000"/><text x="32" y="25" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="Barlow">REV</text></svg><span><b>Pancarte REV</b> : même point, pour les trains conduits depuis la cabine de réversibilité.</span></div>
+    </div>
+    <p class="note">Les distances et les durées sont réduites pour la démonstration.</p>
+  </section>
+</div>
+</main>
+
+<script>
+{
+const W=1400,CW=322,MW=296,TOP=330,RAIL=394;
+const SSTX=[235,700,1165],SDS=[470,940],NZ=16;
+const PH=[{n:'L1-L2',c:'#ff8a3d',t:[0,1]},{n:'L2-L3',c:'#3fd0ff',t:[1,2]},{n:'L3-L1',c:'#c78bff',t:[2,0]}];
+const LC=['#e85d5d','#f2c14e','#6fb7ff'],LY=[30,44,58];
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('sim');
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const tx=(s,a,p)=>{const e=el('text',a,p);e.textContent=s;return e};
+const $=id=>document.getElementById(id);
+const defs=el('defs',{});
+const f=el('filter',{id:'glow',x:'-1',y:'-1',width:'3',height:'3'},defs);
+el('feGaussianBlur',{stdDeviation:'4',result:'b'},f);
+const mm=el('feMerge',{},f);el('feMergeNode',{in:'b'},mm);el('feMergeNode',{in:'SourceGraphic'},mm);
+
+el('rect',{x:0,y:0,width:W,height:560,fill:'#141b21'});
+el('rect',{x:0,y:RAIL+6,width:W,height:160,fill:'#1d2a22'});
+// réseau de transport
+for(const x of[90,470,940,1320]){el('path',{d:`M${x-14} 76L${x} 20L${x+14} 76M${x-10} 30H${x+10}M${x-12} 44H${x+12}M${x-13} 58H${x+13}`,stroke:'#55606a','stroke-width':2,fill:'none'})}
+LY.forEach((y,i)=>{el('line',{x1:0,x2:W,y1:y,y2:y,stroke:LC[i],'stroke-width':2.5});tx('L'+(i+1),{x:6,y:y-3,'font-size':11,'font-weight':700,fill:LC[i]})});
+tx('Réseau de transport RTE : 225 kV triphasé, 50 Hz',{x:W-8,y:16,'text-anchor':'end','font-size':13,'font-weight':700,fill:'#cfd4d8'});
+
+// central sous-stations
+el('rect',{x:14,y:96,width:118,height:70,rx:6,fill:'#0d1a24',stroke:'#3fd0ff','stroke-width':1.5});
+el('rect',{x:24,y:106,width:98,height:28,rx:3,fill:'#08121a'});
+const cssAl=el('circle',{cx:112,cy:120,r:5,fill:'#1fd16a'});
+for(let i=0;i<3;i++)el('rect',{x:30+i*24,y:112,width:16,height:14,rx:2,fill:PH[i].c,opacity:.8});
+tx('Central sous-stations',{x:73,y:150,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#fff'});
+tx('régulateur (RSS)',{x:73,y:162,'text-anchor':'middle','font-size':11,fill:'#a9c3d3'});
+el('path',{d:`M132 112H${SSTX[2]}`,stroke:'#3fd0ff','stroke-width':1.5,'stroke-dasharray':'4 5',fill:'none'});
+for(const x of SSTX)el('line',{x1:x,x2:x,y1:112,y2:118,stroke:'#3fd0ff','stroke-width':1.5,'stroke-dasharray':'3 3'});
+tx('télécommande',{x:330,y:107,'font-size':10,fill:'#3fd0ff'});
+
+// sous-stations
+const SST=SSTX.map((x,k)=>{
+  const g=el('g',{});
+  el('rect',{x:x-78,y:118,width:156,height:128,rx:8,fill:'#1c242b',stroke:'#4b5660'},g);
+  tx('Sous-station '+(k+1),{x:x-70,y:136,'font-size':13,'font-weight':700,fill:'#fff'},g);
+  const [a,b]=PH[k].t;
+  el('path',{d:`M${x-30} ${LY[a]}V160`,stroke:LC[a],'stroke-width':2},g);el('path',{d:`M${x-12} ${LY[b]}V160`,stroke:LC[b],'stroke-width':2},g);
+  el('circle',{cx:x-21,cy:170,r:12,fill:'none',stroke:'#cfd4d8','stroke-width':2},g);el('circle',{cx:x-21,cy:186,r:12,fill:'none',stroke:PH[k].c,'stroke-width':2.5},g);
+  tx('225 kV',{x:x-2,y:172,'font-size':10,fill:'#a4adb4'},g);tx('25 kV',{x:x-2,y:190,'font-size':10,fill:PH[k].c,'font-weight':700},g);
+  tx('phase '+PH[k].n,{x:x-70,y:236,'font-size':11,'font-weight':700,fill:PH[k].c},g);
+  el('path',{d:`M${x-21} 198V214H${x}`,stroke:PH[k].c,'stroke-width':2,fill:'none'},g);
+  const dj=el('rect',{x:x,y:206,width:22,height:16,rx:2,fill:'#0f8a43',stroke:'#fff','stroke-width':1.5,style:'cursor:pointer'},g);
+  tx('DJ',{x:x+11,y:218,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#fff','pointer-events':'none'},g);
+  dj.addEventListener('click',()=>toggleDJ(k));
+  const feed=el('path',{d:`M${x+22} 214H${x+40}V${MW}`,stroke:PH[k].c,'stroke-width':3,fill:'none','stroke-dasharray':'8 8',class:'flow'},g);
+  tx('feeder',{x:x+44,y:262,'font-size':10,fill:'#a4adb4'},g);
+  return{x,dj,feed};
+});
+
+// caténaire : secteurs et sous-secteurs
+const BND=[[0,SDS[0]-NZ],[SDS[0]+NZ,SDS[1]-NZ],[SDS[1]+NZ,W]];
+const NODE=[],SPL=[];
+BND.forEach(([a,b],k)=>{const p1=Math.round(a+(b-a)/3),p2=Math.round(a+2*(b-a)/3);SPL.push(p1,p2);
+  [[a,p1],[p1,p2],[p2,b]].forEach(([u,v],j)=>NODE.push({a:u,b:v,k,j,name:(k+1)+'ABC'[j]}))});
+const hp=el('pattern',{id:'hatch',width:10,height:10,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+el('rect',{width:10,height:10,fill:'rgba(255,59,48,.18)'},hp);el('line',{x1:0,y1:0,x2:0,y2:10,stroke:'#ff3b30','stroke-width':4},hp);
+const gZ=el('g',{});
+for(let x=35;x<W;x+=70){el('rect',{x:x-2,y:280,width:4,height:RAIL-280,fill:'#5b646b'});el('line',{x1:x-2,x2:x+14,y1:290,y2:290,stroke:'#5b646b','stroke-width':3})}
+BND.forEach(([a,b],k)=>tx('Secteur '+(k+1),{x:(a+b)/2-40,y:276,'text-anchor':'middle','font-size':12,'font-weight':700,fill:PH[k].c}));
+const SEG=NODE.map((n,i)=>{const g=el('g',{});const a=n.a+(n.j===0?2:6),b=n.b-(n.j===2?2:6);
+  const mw=el('line',{x1:a,x2:b,y1:MW,y2:MW,'stroke-width':2},g);
+  const cw=el('line',{x1:a,x2:b,y1:CW,y2:CW,'stroke-width':3},g);
+  const gd=el('g',{opacity:.6},g);for(let x=a+12;x<b-4;x+=30)el('line',{x1:x,x2:x,y1:MW,y2:CW,'stroke-width':1},gd);
+  tx(n.name,{x:(n.a+n.b)/2,y:CW+16,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#cfd4d8'},g);
+  const hz=el('rect',{x:n.a+1,y:MW-7,width:n.b-n.a-2,height:CW-MW+14,fill:'url(#hatch)',opacity:0},gZ);
+  return{mw,cw,gd,hz}});
+// sous-sectionnements : isolateurs et sectionneurs télécommandés
+const SSV=SPL.map((x,e)=>{for(const y of[MW,CW])el('rect',{x:x-6,y:y-3.5,width:12,height:7,rx:2,fill:'#8c5a2b'});
+  const br=el('path',{d:`M${x-10} ${MW-4}V${MW-12}H${x+10}V${MW-4}`,fill:'none','stroke-width':2});
+  const sw=el('line',{x1:x-5,y1:MW-12,x2:x+5,y2:MW-12,'stroke-width':3,'stroke-linecap':'round'});
+  const lk=tx('consigné',{x,y:MW-16,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#ff3b30',opacity:0});
+  const hit=el('rect',{x:x-12,y:MW-22,width:24,height:22,fill:'transparent',style:'cursor:pointer'});hit.addEventListener('click',()=>toggleSS(e));
+  return{x,br,sw,lk}});
+const DEF=NODE.map(n=>{const g=el('g',{opacity:0});const x=(n.a+n.b)/2;el('path',{d:`M${x} ${MW-46}l-8 16h7l-5 14 14-19h-7l5-11z`,fill:'#ffc400',stroke:'#ff3b30','stroke-width':1.5,filter:'url(#glow)'},g);tx('défaut',{x:x+11,y:MW-30,'font-size':11,'font-weight':700,fill:'#ff3b30'},g);return g});
+const snopTx=tx('',{x:0,y:CW+32,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#ff6b61'});
+const NEU=SDS.map((x,n)=>{
+  const z=el('line',{x1:x-NZ+4,x2:x+NZ-4,y1:CW,y2:CW,stroke:'#6b737a','stroke-width':3});
+  el('line',{x1:x-NZ+4,x2:x+NZ-4,y1:MW,y2:MW,stroke:'#6b737a','stroke-width':2});
+  for(const s of[-1,1])for(const y of[MW,CW])el('rect',{x:x+s*NZ-4,y:y-4,width:8,height:8,rx:2,fill:'#8c5a2b'});
+  const bp=el('path',{d:`M${x-NZ-6} ${MW-4}V${MW-16}H${x+NZ+6}V${MW-4}`,fill:'none',stroke:'#cfd4d8','stroke-width':2,'stroke-dasharray':'4 3'});
+  const sw=el('line',{x1:x-6,y1:MW-16,x2:x+6,y2:MW-26,stroke:'#cfd4d8','stroke-width':3,'stroke-linecap':'round'});
+  tx('section de séparation '+(n+1),{x,y:MW-34,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#fff'});
+  tx('zone neutre',{x,y:CW+16,'text-anchor':'middle','font-size':10,fill:'#a4adb4'});
+  const arc=el('g',{opacity:0});
+  for(const s of[-1,1]){el('circle',{cx:x+s*NZ,cy:CW,r:9,fill:'#fff6b0',filter:'url(#glow)'},arc)}
+  return{x,z,bp,sw,arc}});
+// voie
+el('line',{x1:0,x2:W,y1:RAIL,y2:RAIL,stroke:'#b9bec4','stroke-width':4});
+for(let x=6;x<W;x+=16)el('rect',{x,y:RAIL+2,width:9,height:4,fill:'#4a4038'});
+tx('retour du courant par les rails',{x:W-8,y:RAIL+20,'text-anchor':'end','font-size':11,fill:'#a4adb4'});
+
+// signaux "coupez courant"
+const gS=el('g',{});
+function post(x,h){el('rect',{x:x-1.5,y:RAIL+6,width:3,height:h,fill:'#8a949b'},gS)}
+function pancarte(x){post(x,44);el('rect',{x:x-24,y:RAIL+46,width:48,height:34,fill:'#fff',stroke:'#000','stroke-width':1.5},gS);
+  const t=tx('SEC',{x,y:RAIL+61,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#000'},gS);
+  const s1=el('tspan',{'font-size':7.5,dy:-3.5},t);s1.textContent='t';const s2=el('tspan',{dy:3.5},t);s2.textContent='A';
+  tx('1000 m',{x,y:RAIL+74,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#000'},gS)}
+function losange(x,kind){post(x,40);const cy=RAIL+62;
+  el('rect',{x:x-16,y:cy-16,width:32,height:32,fill:'#000'},gS);el('rect',{x:x-14,y:cy-14,width:28,height:28,fill:'none',stroke:'#fff','stroke-width':1.5},gS);
+  if(kind==='exe'){el('path',{d:`M${x-12} ${cy}L${x-8} ${cy-8}H${x+8}L${x+12} ${cy}L${x+8} ${cy+8}H${x-8}Z`,fill:'#fff'},gS);
+    el('rect',{x:x-6,y:cy-5,width:4,height:4,fill:'#000'},gS);el('rect',{x:x+2,y:cy-5,width:4,height:4,fill:'#000'},gS);el('rect',{x:x-6,y:cy+2,width:12,height:3,fill:'#000'},gS)}
+  else{el('path',{d:`M${x} ${cy-12}L${x+7} ${cy-7}V${cy+7}L${x} ${cy+12}L${x-7} ${cy+7}V${cy-7}Z`,fill:'#fff'},gS);
+    el('path',{d:`M${x-3.5} ${cy-6}V${cy+2}a3.5 3.5 0 0 0 7 0V${cy-6}`,fill:'none',stroke:'#000','stroke-width':2.5},gS)}}
+function rev(x){post(x,48);el('rect',{x:x-20,y:RAIL+50,width:40,height:24,fill:'#000',stroke:'#cfd4d8','stroke-width':1},gS);tx('REV',{x,y:RAIL+67,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},gS)}
+const SIGP=SDS.map(x=>({pan:x-260,exe:x-48,fin:x+48,rev:x+92}));
+SIGP.forEach((p,n)=>{pancarte(p.pan);losange(p.exe,'exe');losange(p.fin,'fin');rev(p.rev);
+  tx('exécution',{x:p.exe,y:RAIL+100,'text-anchor':'middle','font-size':10,fill:'#cfd4d8'},gS);
+  tx('fin',{x:p.fin,y:RAIL+100,'text-anchor':'middle','font-size':10,fill:'#cfd4d8'},gS)});
+tx('Signalisation « coupez courant », côté voie',{x:12,y:548,'font-size':12,'font-weight':600,fill:'#a4adb4'});
+
+// rame automotrice (vue de côté)
+const TL=252,gT=el('g',{}),PX=-126,CAR=82;
+const lg=el('linearGradient',{id:'body',x1:0,y1:0,x2:0,y2:1},defs);
+for(const[o,c]of[[0,'#ffffff'],[.6,'#eef1f4'],[1,'#c9d1d8']])el('stop',{offset:o,'stop-color':c},lg);
+const lw=el('linearGradient',{id:'glass',x1:0,y1:0,x2:0,y2:1},defs);
+for(const[o,c]of[[0,'#3b5a74'],[1,'#122130']])el('stop',{offset:o,'stop-color':c},lw);
+for(let c=0;c<3;c++){const x0=-TL+c*(CAR+3),x1=x0+CAR;
+  const d=c===2?`M${x0} 340H${x1-30}C${x1-12} 340 ${x1} 352 ${x1} 370V386H${x0}Z`
+       :c===0?`M${x1} 340H${x0+30}C${x0+12} 340 ${x0} 352 ${x0} 370V386H${x1}Z`
+       :`M${x0} 340H${x1}V386H${x0}Z`;
+  el('path',{d,fill:'url(#body)',stroke:'#0b0f12','stroke-width':1.2},gT);
+  // toiture
+  el('rect',{x:x0+(c===0?18:2),y:336,width:CAR-(c===1?4:20),height:5,rx:2.5,fill:'#8a949b'},gT);
+  // livrée
+  const sx=c===0?x0+3:x0,sw=CAR-(c===1?0:3);
+  el('path',{d:c===2?`M${x0} 372H${x1}V386H${x0}Z`:c===0?`M${x1} 372H${x0}V386H${x1}Z`:`M${x0} 372H${x1}V386H${x0}Z`,fill:'#1d4fa3'},gT);
+  el('rect',{x:sx,y:369,width:sw,height:3,fill:'#ffc400'},gT);
+  // bandeau vitré
+  const wx=c===0?x0+24:x0+5,ww=c===1?CAR-10:CAR-29;
+  el('rect',{x:wx,y:347,width:ww,height:15,rx:4,fill:'url(#glass)'},gT);
+  for(let i=1;i<4;i++)el('line',{x1:wx+ww*i/4,x2:wx+ww*i/4,y1:347,y2:362,stroke:'#dfe5ea','stroke-width':1.5},gT);
+  // portes
+  const doors=c===1?[x0+14,x0+CAR-26]:[c===0?x0+CAR-16:x0+6];
+  for(const dx of doors){el('rect',{x:dx,y:345,width:12,height:40,rx:2,fill:'#dfe5ea',stroke:'#7d8790','stroke-width':1},gT);
+    el('rect',{x:dx+2,y:348,width:8,height:12,rx:1.5,fill:'url(#glass)'},gT);el('line',{x1:dx+6,x2:dx+6,y1:345,y2:385,stroke:'#7d8790','stroke-width':.8},gT)}
+  // bogies
+  for(const bx of[x0+16,x1-16]){el('rect',{x:bx-14,y:385,width:28,height:5,rx:2,fill:'#2b2f33'},gT);
+    for(const w of[bx-8,bx+8]){el('circle',{cx:w,cy:RAIL-4,r:5,fill:'#3a3f45',stroke:'#8a949b','stroke-width':1.2},gT);el('circle',{cx:w,cy:RAIL-4,r:1.5,fill:'#8a949b'},gT)}}
+  if(c<2)el('rect',{x:x1,y:344,width:3,height:38,rx:1,fill:'#2b2f33'},gT)}
+// cabines : pare-brise et feux
+el('path',{d:'M-27 342C-14 343 -5 349 -2 360H-20Q-24 352 -27 342Z',fill:'url(#glass)'},gT);
+el('path',{d:`M${-TL+27} 342C${-TL+14} 343 ${-TL+5} 349 ${-TL+2} 360H${-TL+20}Q${-TL+24} 352 ${-TL+27} 342Z`,fill:'url(#glass)'},gT);
+el('circle',{cx:-3,cy:376,r:2.6,fill:'#fffbe0',filter:'url(#glow)'},gT);
+el('circle',{cx:-TL+3,cy:376,r:2.4,fill:'#ff3b30'},gT);
+// équipements de toiture : pantographe et disjoncteur
+el('rect',{x:PX-16,y:332,width:32,height:5,rx:2,fill:'#5b646b'},gT);
+for(const ix of[PX-12,PX+12])el('rect',{x:ix-2,y:329,width:4,height:4,fill:'#8c5a2b'},gT);
+const panto=el('path',{d:`M${PX-12} 331L${PX+2} 326L${PX-8} 322M${PX+12} 331L${PX+2} 326`,fill:'none',stroke:'#cfd4d8','stroke-width':2.5,'stroke-linejoin':'round'},gT);
+const pshoe=el('line',{x1:PX-9,x2:PX+9,y1:CW+1,y2:CW+1,stroke:'#cfd4d8','stroke-width':4,'stroke-linecap':'round'},gT);
+const DJX=PX+30;
+el('rect',{x:DJX-10,y:330,width:28,height:7,rx:2,fill:'#3a3f45'},gT);
+el('line',{x1:PX+14,x2:DJX-6,y1:333,y2:333,stroke:'#cfd4d8','stroke-width':1.5},gT);
+for(const cx of[DJX-6,DJX+14])el('circle',{cx,cy:330,r:2,fill:'#cfd4d8'},gT);
+const djArm=el('line',{x1:DJX-6,y1:330,x2:DJX+14,y2:330,stroke:'#1fd16a','stroke-width':3,'stroke-linecap':'round'},gT);
+// plaque d'état du disjoncteur sur la caisse centrale
+const djTag=el('g',{},gT);
+const djBg=el('rect',{x:PX-34,y:363,width:68,height:16,rx:8,fill:'#0f8a43',stroke:'#fff','stroke-width':1.2},djTag);
+const djTx=tx('DJ FERMÉ',{x:PX,y:375,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill:'#fff'},djTag);
+function showDJ(on){djArm.setAttribute('x2',on?DJX+14:DJX+6);djArm.setAttribute('y2',on?330:318);djArm.setAttribute('stroke',on?'#1fd16a':'#ff3b30');
+  djBg.setAttribute('fill',on?'#0f8a43':'#d62828');djTx.textContent=on?'DJ FERMÉ':'DJ OUVERT';djTag.setAttribute('class',on?'':'blink')}
+const sparkT=el('circle',{cx:PX,cy:CW,r:10,fill:'#fff6b0',filter:'url(#glow)',opacity:0},gT);
+
+// état
+let running=true,speed=1,clock=0;
+let rOk,dj,ss,bp,arc,train,forget,logs,msg,msgT,boom,rT,rUsed,defect,fl,snop;
+function reset(){rOk=[0,0,0];defect=Array(9).fill(false);fl=Array(9).fill(0);rT=[0,0,0];rUsed=[false,false,false];dj=[true,true,true];ss=Array(6).fill(true);bp=[false,false];arc=[null,null];snop=null;forget=false;logs=[];msg='';msgT=0;boom=0;
+  train={head:-20,v:70,dj:true,trac:true};$('forget').classList.remove('bad');log('Mise sous tension des trois secteurs.')}
+function log(t,al){logs.unshift({t:`[${String(Math.floor(clock/60)).padStart(2,'0')}:${String(Math.floor(clock%60)).padStart(2,'0')}] `+t,al});logs=logs.slice(0,7)}
+function say(t){msg=t;msgT=6}
+
+// alimentation : sous-secteurs reliés par les sectionneurs
+const ssEnds=e=>{const k=e>>1,m=e&1;return[k*3+m,k*3+m+1]};
+function comp(S,B){const r=[...Array(9).keys()],f=i=>r[i]===i?i:(r[i]=f(r[i])),u=(a,b)=>{r[f(a)]=f(b)};
+  for(let e=0;e<6;e++)if(S[e]){const[a,b]=ssEnds(e);u(a,b)}for(let n=0;n<2;n++)if(B[n])u(n*3+2,n*3+3);return r.map((_,i)=>f(i))}
+function conflict(D,S,B){const c=comp(S,B),cnt={};for(let k=0;k<3;k++)if(D[k]){const r=c[k*3+1];cnt[r]=(cnt[r]||0)+1}return Object.values(cnt).some(x=>x>1)}
+function phasesOf(D,S,B){const c=comp(S,B),ph=Array(9).fill(null);for(let k=0;k<3;k++)if(D[k])for(let i=0;i<9;i++)if(c[i]===c[k*3+1])ph[i]=k;return ph}
+function bridged(){const S=ss.slice(),px=train.head+PX;SPL.forEach((x,e)=>{if(Math.abs(px-x)<8)S[e]=true});return S}
+function phases(){return phasesOf(dj,bridged(),bp)}
+const hitsZ=(D,S,B)=>snop&&[...snop.Z].some(i=>phasesOf(D,S,B)[i]!==null);
+function attempt(D,S,B,ok){if(conflict(D,S,B)){say('Manœuvre refusée : elle relierait deux sous-stations, donc deux phases différentes. Mettez d\'abord une des deux parties hors tension.');return false}
+  if(hitsZ(D,S,B)){say('Manœuvre refusée : SNOP en cours, elle remettrait sous tension la zone protégée.');return false}
+  dj=D;ss=S;bp=B;if(ok)log(ok);return true}
+const ssName=e=>{const[a,b]=ssEnds(e);return NODE[a].name+'-'+NODE[b].name};
+function toggleDJ(k){if(dj[k]){const D=dj.slice();D[k]=false;dj=D;rT[k]=0;log(`Ouverture du disjoncteur de la sous-station ${k+1}.`);return}
+  const D=dj.slice();D[k]=true;if(attempt(D,ss,bp,`Fermeture du disjoncteur de la sous-station ${k+1}.`)){rT[k]=0;rUsed[k]=false}}
+function toggleSS(e){const S=ss.slice();S[e]=!S[e];if(!S[e]){if(snop&&snop.locks.has('s'+e)){say('Sectionneur consigné pour la SNOP : levez d\'abord la SNOP.');return}ss=S;log(`Ouverture du sectionneur ${ssName(e)}.`);return}
+  if(snop&&snop.locks.has('s'+e)){say('Sectionneur consigné pour la SNOP : levez d\'abord la SNOP.');return}attempt(dj,S,bp,`Fermeture du sectionneur ${ssName(e)}.`)}
+function toggleBP(n){const B=bp.slice();B[n]=!B[n];if(!B[n]){bp=B;log(`Ouverture du sectionneur de la section de séparation ${n+1}.`);return}
+  if(snop&&snop.locks.has('b'+n)){say('Sectionneur consigné pour la SNOP : levez d\'abord la SNOP.');return}
+  attempt(dj,ss,B,`Fermeture du sectionneur de la section de séparation ${n+1} : les sous-secteurs ${NODE[n*3+2].name} et ${NODE[n*3+3].name} sont reliés.`)}
+
+// SNOP
+function doSNOP(i){if(snop){say('Une SNOP est déjà en cours : levez-la d\'abord.');return}
+  const Z=new Set([i-1,i,i+1].filter(x=>x>=0&&x<9)),locks=new Set();
+  const D=dj.slice(),S=ss.slice(),B=bp.slice();
+  for(let e=0;e<6;e++){const[a,b]=ssEnds(e);if(Z.has(a)||Z.has(b)){S[e]=false;locks.add('s'+e)}}
+  for(let n=0;n<2;n++)if(Z.has(n*3+2)||Z.has(n*3+3)){B[n]=false;locks.add('b'+n)}
+  const cut=[];for(let k=0;k<3;k++)if(Z.has(k*3+1)&&D[k]){D[k]=false;cut.push(k+1)}
+  snop={i,Z,locks};dj=D;ss=S;bp=B;rT=rT.map((t,k)=>Z.has(k*3+1)?0:t);
+  log(`SNOP sur ${NODE[i].name} : zone protégée ${[...Z].map(z=>NODE[z].name).join(', ')}. Sectionneurs ouverts et consignés${cut.length?', sous-station '+cut.join(' et ')+' ouverte':''}.`,true);
+  // réalimentation des sous-secteurs hors zone
+  const fed=[];let again=true;
+  while(again){again=false;const ph=phasesOf(dj,ss,bp);
+    for(let e=0;e<6;e++){const[a,b]=ssEnds(e);if(!ss[e]&&!Z.has(a)&&!Z.has(b)&&(ph[a]===null)!==(ph[b]===null)){const S2=ss.slice();S2[e]=true;if(!conflict(dj,S2,bp)&&!hitsZ(dj,S2,bp)){ss=S2;again=true;fed.push(ssName(e))}}}
+    for(let n=0;n<2;n++){const a=n*3+2,b=n*3+3;if(!bp[n]&&!Z.has(a)&&!Z.has(b)&&(ph[a]===null)!==(ph[b]===null)){const B2=bp.slice();B2[n]=true;if(!conflict(dj,ss,B2)&&!hitsZ(dj,ss,B2)){bp=B2;again=true;fed.push('section de séparation '+(n+1))}}}}
+  const ph=phasesOf(dj,ss,bp),dead=NODE.map((n,k)=>k).filter(k=>!Z.has(k)&&ph[k]===null);
+  if(fed.length)log(`Réalimentation hors zone par ${fed.join(', ')}.`);
+  log(dead.length?`Sous-secteurs hors zone restés sans tension : ${dead.map(k=>NODE[k].name).join(', ')}.`:'Tous les sous-secteurs hors de la zone protégée sont sous tension.')}
+function endSNOP(){if(!snop){say('Aucune SNOP en cours.');return}snop=null;
+  let D=[true,true,true],S=Array(6).fill(true),B=[false,false];dj=D;ss=S;bp=B;rUsed=[false,false,false];rT=[0,0,0];
+  log('SNOP levée : retour à la configuration normale, sectionneurs fermés et sous-stations refermées.')}
+
+// pupitre
+const cg=$('cg'),cards=[];
+const card=(title,col,fn,o)=>{const d=document.createElement('div');d.className='card'+(o.small?' sm':'');d.style.setProperty('--k',col);
+  d.innerHTML=`<b></b><span></span><button></button>`;d.querySelector('b').textContent=title;d.querySelector('button').onclick=fn;cg.appendChild(d);cards.push(Object.assign({d},o))};
+SSTX.forEach((x,k)=>card('Sous-station '+(k+1),PH[k].c,()=>toggleDJ(k),{k,t:'sst'}));
+SDS.forEach((x,n)=>card('Section de séparation '+(n+1),'#cfd4d8',()=>toggleBP(n),{n,t:'sds'}));
+SPL.forEach((x,e)=>card('Sectionneur '+ssName(e),PH[e>>1].c,()=>toggleSS(e),{e,t:'ss',small:1}));
+const sel=$('snopSel'),dsel=$('dsec');NODE.forEach((n,i)=>{for(const s of[sel,dsel]){const o=document.createElement('option');o.value=i;o.textContent='Sous-secteur '+n.name;s.appendChild(o)}});sel.value=4;
+
+$('play').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Lecture';e.target.classList.toggle('on',running)};
+function armRecl(q){if(rOk[q]>0)rUsed[q]=true;if(!rUsed[q]){rUsed[q]=true;rT[q]=4}else{rT[q]=0;log(`Sous-station ${q+1} : redéclenchement, pas de nouvelle tentative automatique. Intervention du régulateur.`,true)}}
+function trip(k,why){if(!dj[k])return;const D=dj.slice();D[k]=false;dj=D;log(`Déclenchement de la sous-station ${k+1} : ${why}.`,true);armRecl(k)}
+$('dfug').onclick=()=>{const i=+dsel.value,ph=phases();if(ph[i]===null){say(`Le sous-secteur ${NODE[i].name} est déjà hors tension.`);return}fl[i]=1;trip(ph[i],`défaut fugitif sur le sous-secteur ${NODE[i].name}`)};
+$('dperm').onclick=()=>{const i=+dsel.value;defect[i]=true;fl[i]=1;log(`Défaut permanent sur le sous-secteur ${NODE[i].name} (caténaire à la terre).`,true)};
+$('dclr').onclick=()=>{const i=+dsel.value;if(defect[i]){defect[i]=false;log(`Défaut du sous-secteur ${NODE[i].name} levé.`)}else say(`Aucun défaut permanent sur le sous-secteur ${NODE[i].name}.`)};
+$('emerg').onclick=()=>{dj=[false,false,false];rT=[0,0,0];rOk=[0,0,0];rUsed=[true,true,true];log('COUPURE D\'URGENCE : ouverture simultanée des disjoncteurs des trois sous-stations. Toute la ligne est hors tension.',true)};
+$('snopGo').onclick=()=>doSNOP(+sel.value);
+$('snopEnd').onclick=endSNOP;
+$('restart').onclick=()=>{const t=train,cap=captured(t.head+PX,phases());if(!t.halted){say('Le train n\'est pas arrêté.');return}
+  if(snop&&t.why==='snop'){say('SNOP en cours : le train ne peut pas pénétrer dans la zone protégée. Levez d\'abord la SNOP.');return}
+  if(cap===null){say('Pas de tension caténaire : le train ne peut pas repartir.');return}t.halted=false;t.why='';t.dj=true;t.trac=true;t.noV=0;log('Le conducteur reçoit l\'autorisation de repartir : disjoncteur fermé, traction reprise.')};
+$('forget').onclick=e=>{forget=!forget;e.target.classList.toggle('bad',forget)};
+$('reset').onclick=()=>{reset()};
+$('spd').oninput=e=>speed=+e.target.value;
+
+function where(x){for(let n=0;n<2;n++)if(Math.abs(x-SDS[n])<=NZ)return{nz:n};for(let i=0;i<9;i++)if(x<NODE[i].b||i===8)return{node:i}}
+function captured(x,ph){const w=where(x);if(w.nz!==undefined){const n=w.nz;return bp[n]?ph[n*3+2]:arc[n]}return ph[w.node]}
+
+function step(dt){
+  for(let k=0;k<3;k++)if(rT[k]>0){rT[k]-=dt;if(rT[k]<=0){rT[k]=0;const D=dj.slice();D[k]=true;
+    if(conflict(D,ss,bp)||hitsZ(D,ss,bp))log(`Réenclenchement automatique de la sous-station ${k+1} impossible : verrouillage.`,true);
+    else{dj=D;rOk[k]=3;log(`Réenclenchement automatique de la sous-station ${k+1} (unique tentative).`)}}}
+  clock+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)msg=''}boom=Math.max(0,boom-dt);
+  const ph=phases(),t=train,px0=t.head+PX;
+  SIGP.forEach((p,n)=>{const cross=x=>px0<x&&px0+t.v*dt>=x;
+    if(cross(p.pan)){t.trac=false;t.forgetN=forget?n:-1}
+    if(cross(p.exe-14)&&t.forgetN!==n){t.dj=false}
+    if(cross(p.fin+4)){if(!t.dj&&!t.halted&&!t.stopping){t.dj=true;t.reT=0.6}}});
+  if(t.reT>0){t.reT-=dt;if(t.reT<=0)t.trac=true}
+  for(let n=0;n<2;n++){const a=SDS[n]-NZ,b=SDS[n]+NZ,nx=px0+t.v*dt;
+    if(t.dj&&px0<a&&nx>=a){const p=ph[n*3+2];if(p!==null&&!bp[n]){arc[n]=p;boom=0.5;log(`Arc électrique à l'entrée de la section de séparation ${n+1} : la zone neutre est mise sous tension.`,true)}}
+    if(t.dj&&px0<b&&nx>=b&&!bp[n]){const p1=arc[n],p2=ph[n*3+3];
+      if(p1!==null&&p2!==null&&p1!==p2){const D=dj.slice();D[p1]=false;D[p2]=false;dj=D;arc[n]=null;boom=1.2;for(const q of[p1,p2])armRecl(q);
+        log(`COURT-CIRCUIT ENTRE PHASES à la section ${n+1} : ${PH[p1].n} et ${PH[p2].n} reliées par le pantographe. Déclenchement des sous-stations ${p1+1} et ${p2+1}.`,true);
+        forget=false;$('forget').classList.remove('bad');t.forgetN=-1}
+      arc[n]=null}}
+  for(let k=0;k<3;k++)if(rOk[k]>0){rOk[k]-=dt;if(rOk[k]<=0){rOk[k]=0;if(dj[k]){rUsed[k]=false;log(`Sous-station ${k+1} : réenclenchement réussi, tension rétablie.`)}}}
+  const ph2=phases();
+  for(let i=0;i<9;i++){fl[i]=Math.max(0,fl[i]-dt);if(defect[i]&&ph2[i]!==null){fl[i]=1;trip(ph2[i],`défaut permanent sur le sous-secteur ${NODE[i].name}`)}}
+  const cap=captured(px0,phases()),inNZ=where(px0).nz!==undefined;
+  if(cap===null&&!inNZ)t.noV=(t.noV||0)+dt;else if(cap!==null)t.noV=0;
+  if(!t.halted&&t.noV>5.5)t.stopping=true;
+  if(snop&&!t.halted){const z0=NODE[Math.min(...snop.Z)],zs=(z0.j===0&&z0.k>0?SDS[z0.k-1]-NZ-60:z0.a-30),d=zs-t.head;if(d>-5&&d<t.v*t.v/28+20){t.v=Math.min(t.v,Math.sqrt(Math.max(0,28*d)));t.trac=false;if(t.v<0.5||d<=0){t.v=0;t.halted=true;t.why='snop';log('Train arrêté avant la zone protégée par la SNOP.',true)}}}
+  if(t.stopping){t.dj=false;t.trac=false;t.v=Math.max(0,t.v-14*dt);if(t.v===0){t.stopping=false;t.halted=true;log('Absence de tension persistante : le train s\'arrête et attend l\'autorisation de repartir.',true)}}
+  if(t.halted){t.v=0;t.dj=false;t.trac=false}
+  if(!t.halted&&!t.stopping&&t.v<3&&cap!==null&&!inNZ&&(!t.dj||!t.trac)){t.dj=true;t.trac=true;t.reT=0}
+  const power=t.dj&&t.trac&&cap!==null;
+  if(power)t.v=Math.min(70,t.v+14*dt);else if(!t.stopping)t.v=Math.max(0,t.v-(cap===null?3:1.5)*dt);
+  t.head+=t.v*dt;
+  if(t.head-TL>W+20){t.head=-20;t.dj=true;t.trac=true;t.forgetN=-1}
+}
+
+function draw(){
+  const ph=phases(),t=train;
+  SEG.forEach((s,i)=>{const p=ph[i],c=p===null?'#4b5258':PH[p].c;s.mw.setAttribute('stroke',c);s.cw.setAttribute('stroke',c);s.gd.setAttribute('stroke',c);s.cw.setAttribute('stroke-dasharray',p===null?'6 6':'');
+    s.hz.setAttribute('opacity',snop&&snop.Z.has(i)?(i===snop.i?1:.65):0)});
+  SSV.forEach((v,e)=>{const[a]=ssEnds(e),c=ss[e]?(ph[a]===null?'#cfd4d8':PH[ph[a]].c):'#6b737a';v.br.setAttribute('stroke',c);v.br.setAttribute('stroke-dasharray',ss[e]?'':'3 3');
+    v.sw.setAttribute('stroke',c);v.sw.setAttribute('y2',ss[e]?MW-12:MW-20);v.sw.setAttribute('x2',ss[e]?v.x+5:v.x+3);v.lk.setAttribute('opacity',snop&&snop.locks.has('s'+e)?1:0)});
+  if(snop){const zs=[...snop.Z];snopTx.setAttribute('x',(NODE[Math.min(...zs)].a+NODE[Math.max(...zs)].b)/2);snopTx.textContent=`SNOP : zone protégée (incident en ${NODE[snop.i].name})`}else snopTx.textContent='';
+  SST.forEach((s,k)=>{s.dj.setAttribute('fill',dj[k]?'#0f8a43':'#8a2b2b');s.feed.setAttribute('opacity',dj[k]?1:.15);s.feed.classList.toggle('flow',dj[k])});
+  NEU.forEach((z,n)=>{const p=bp[n]?ph[n*3+2]:arc[n];z.z.setAttribute('stroke',p===null?'#6b737a':PH[p].c);
+    z.bp.setAttribute('stroke',bp[n]?(ph[n*3+2]===null?'#cfd4d8':PH[ph[n*3+2]].c):'#6b737a');z.bp.setAttribute('stroke-dasharray',bp[n]?'':'4 3');
+    z.sw.setAttribute('y2',bp[n]?MW-16:MW-28);z.sw.setAttribute('x2',bp[n]?z.x+6:z.x+4);
+    z.arc.setAttribute('opacity',boom>0&&(arc[n]!==null||boom>0.6)&&Math.abs(t.head+PX-z.x)<60?(Math.floor(clock*12)%2?1:.3):0)});
+  DEF.forEach((g,i)=>g.setAttribute('opacity',defect[i]?(Math.floor(clock*3)%2?1:.35):fl[i]>0?1:0));
+  gT.setAttribute('transform',`translate(${t.head} 0)`);
+  const cap=captured(t.head+PX,ph);
+  const pc=cap===null?'#cfd4d8':PH[cap].c;panto.setAttribute('stroke',pc);pshoe.setAttribute('stroke',pc);
+  if(t._dj!==t.dj){t._dj=t.dj;showDJ(t.dj)}
+  sparkT.setAttribute('opacity',boom>0&&Math.floor(clock*14)%2?1:0);
+  cssAl.setAttribute('fill',logs[0]&&logs[0].al&&Math.floor(clock*2)%2?'#ff3b30':'#1fd16a');
+  const w=where(t.head+PX);
+  let tt=`Train : ${Math.round(t.v*2)} km/h · disjoncteur ${t.dj?'fermé':'ouvert'} · traction ${t.dj&&t.trac&&cap!==null?'en service':'coupée'} · tension captée : ${cap===null?'aucune':'25 kV, phase '+PH[cap].n}${w.nz!==undefined?' · dans la zone neutre '+(w.nz+1):' · sous-secteur '+NODE[w.node].name}`;
+  if(t.halted)tt+=t.why==='snop'?' · ARRÊTÉ avant la zone protégée (SNOP)':' · ARRÊTÉ : absence de tension, attend l\'autorisation de repartir';else if(t.stopping)tt+=' · freine : la tension n\'est pas revenue';$('train').textContent=tt;
+  cards.forEach(c=>{const sp=c.d.querySelector('span'),b=c.d.querySelector('button');
+    if(c.t==='sst'){const k=c.k,fed=NODE.map((n,i)=>i).filter(i=>ph[i]===k).map(i=>NODE[i].name);
+      sp.textContent=`Phase ${PH[k].n} · ${fed.length?'alimente '+fed.join(' '):'n\'alimente rien'}${rT[k]>0?` · réenclenchement dans ${Math.ceil(rT[k])} s`:''}`;
+      b.textContent=dj[k]?'Disjoncteur fermé':'Disjoncteur ouvert';b.className=dj[k]?'closed':'open'}
+    else if(c.t==='sds'){const n=c.n;sp.textContent=bp[n]?'Zone neutre reliée aux deux secteurs':'Zone neutre isolée';b.textContent=bp[n]?'Sectionneur fermé':'Sectionneur ouvert';b.className=bp[n]?'closed':'open';if(snop&&snop.locks.has('b'+n))sp.textContent+=' · consigné SNOP'}
+    else{const e=c.e,lk=snop&&snop.locks.has('s'+e);sp.textContent=lk?'Consigné pour la SNOP':ss[e]?'Sous-secteurs reliés':'Sous-secteurs séparés';b.textContent=ss[e]?'Fermé':'Ouvert';b.className=ss[e]?'closed':'open'}});
+  $('msg').textContent=msg;
+  const L=$('log');const h=logs.map(l=>l.t+(l.al?'|1':'')).join('\n');if(L.dataset.h!==h){L.dataset.h=h;L.innerHTML='';for(const l of logs){const d=document.createElement('div');d.textContent=l.t;if(l.al)d.className='al';L.appendChild(d)}}
+}
+
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*speed;prev=now;if(running)step(dt);draw();requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

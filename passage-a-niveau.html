@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passage à niveau automatique</title>
+<meta name="claude:search" content="Simulateur interactif d'un passage à niveau automatique à deux voies : pédales d'annonce, feux rouges clignotants, fermeture des barrières d'entrée puis de sortie, zones courtes (circuits de voie) et pédales de réouverture. On lance des trains dans chaque sens, à contre-sens ou à vitesse lente, et on observe la circulation routière s'arrêter puis repartir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1316);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#5b646b,#a4adb4);--panel:#14191d;--line:light-dark(#dde1e4,#2a3238);--y:#ffc400;--r:#ff3b30;--g:#1fd16a;--c:#3fd0ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:24px;margin:28px 0 10px}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html" class="home" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 15px Barlow,system-ui,sans-serif;color:inherit;text-decoration:none;border:1px solid light-dark(#dde1e4,#2a3238);border-radius:10px;padding:0 14px;margin:0 0 12px">← Accueil des simulateurs</a>
+<h1>Le passage à niveau automatique : annonce, fermeture, réouverture</h1>
+<p style="color:var(--mute);margin:8px 0 16px">Le train actionne à distance une pédale d'annonce : les feux rouges clignotent, puis les barrières d'entrée se ferment, puis celles de sortie, avant l'arrivée du train. Les zones courtes, de part et d'autre du passage, ferment aussi le passage si un train y arrive lentement ou à contre-sens. Après le passage, une pédale de réouverture, avec les zones courtes libres, relève les barrières.</p>
+
+<style>
+.sim{background:var(--panel);border-radius:14px;padding:10px 6px 4px}
+#sim{display:block;width:100%;min-width:820px;height:auto}
+#sim text{font-family:Barlow,sans-serif}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:light-dark(#f2f4f5,#1c2328);color:var(--ink);cursor:pointer}
+button.on{background:var(--y);color:#14181b;border-color:var(--y)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+label.sp{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px}
+input[type=range]{width:130px;accent-color:var(--y)}
+.anom button.on{background:var(--r);border-color:var(--r);color:#fff}
+.phase{font:700 20px "Barlow Condensed",Barlow,sans-serif;margin:6px 0 0}
+</style>
+<div class="sim scroll"><svg id="sim" viewBox="0 0 1200 600" role="img" aria-label="Passage à niveau sur deux voies avec route, feux, quatre demi-barrières, pédales et zones courtes"></svg></div>
+<p class="phase" id="phase" aria-live="polite"></p>
+<div class="bar"><strong style="font-size:15px">Vitesse des trains :</strong>
+  <button id="v_lente" aria-pressed="false">Lente</button><button id="v_normale" class="on" aria-pressed="true">Normale</button><button id="v_rapide" aria-pressed="false">Rapide</button>
+</div>
+<div class="bar anom"><strong style="font-size:15px">Anomalies :</strong>
+  <button id="a_broken" aria-pressed="false">Barrière brisée par un véhicule</button>
+  <button id="a_noclose" aria-pressed="false">Passage à niveau non fermé</button>
+  <button id="a_nolight" aria-pressed="false">Feux routiers en panne</button>
+  <button id="go" style="background:#fff;color:#14181b;border-color:#14181b">Remise en marche du train</button>
+</div>
+<div class="bar">
+  <button id="play" class="on">Pause</button>
+  <button id="t1">Train voie 1</button>
+  <button id="t2">Train voie 2</button>
+  <button id="t1r">Train à contre-sens sur voie 1 (lent)</button>
+  <button id="t2s">Train lent sur voie 2, parti près du passage</button>
+  <button id="cars" class="on">Circulation routière</button>
+  <button id="reset">Réinitialiser</button>
+  <label class="sp">Vitesse de la simulation <input id="spd" type="range" min="0.5" max="3" step="0.25" value="1"></label>
+</div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+ol.steps{padding:0;margin:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:10px;margin-bottom:4px;color:var(--mute)}
+ol.steps li::before{content:counter(s);font-weight:700;min-width:1.4em}
+ol.steps li.on{background:var(--y);color:#14181b;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+.ok{color:light-dark(#0f8a43,var(--g));font-weight:600}.ko{color:var(--r);font-weight:600}
+#trains{font-size:15px;color:var(--mute);margin-top:10px}
+</style>
+<div class="grid">
+  <section>
+    <h2>La séquence</h2>
+    <ol class="steps" id="steps">
+      <li>Le train passe sur la pédale d'annonce, à distance du passage à niveau.</li>
+      <li>Les feux rouges clignotent et la sonnerie retentit.</li>
+      <li>Les barrières d'entrée (côté droit de la route, dans le sens de circulation) se ferment.</li>
+      <li>Les barrières de sortie se ferment : les véhicules déjà engagés ont pu dégager.</li>
+      <li>Le passage à niveau est fermé, le train passe.</li>
+      <li>La pédale de réouverture est franchie et la zone courte est libérée : les barrières se relèvent, puis les feux s'éteignent.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>État des équipements, en direct</h2>
+    <table><tbody id="tb"></tbody></table>
+    <div id="trains"></div>
+    <h2>Les anomalies</h2>
+    <p>Barrière brisée, passage qui ne se ferme pas, feux et sonnerie hors service : le conducteur qui en a connaissance à l'approche freine pour s'arrêter avant le passage à niveau. S'il roule trop vite pour s'arrêter dans la distance qui reste, il franchit le passage puis s'arrête au-delà. Arrêté, il attend la remise en marche ; s'il est arrêté avant le passage, il le franchit à vitesse réduite. Testez les trois vitesses de train pour voir la différence.</p>
+    <h2>Pourquoi des zones courtes ?</h2>
+    <p>Les pédales ne réagissent qu'au sens normal de circulation et seulement si le train les franchit. Un train à contre-sens, ou qui démarre entre la pédale d'annonce et le passage (après un arrêt, une manœuvre), ne serait pas annoncé. Le circuit de voie de la zone courte détecte sa présence et commande la fermeture. Sa longueur laisse le temps de fermer le passage avant l'arrivée d'un train lent.</p>
+  </section>
+</div>
+</main>
+
+<script>
+{
+const W=1200,H=600,RX0=560,RX1=640,RC=600,V1=270,V2=330,G=12;
+const ZC0=470,ZC1=730,TLEN=160,FAST=60,SLOW=15,DEC=12,VIS=330;
+const SPEEDS={lente:25,normale:60,rapide:95};let tSpeed='normale';
+const an={broken:false,noclose:false,nolight:false};
+const NB=225,SB=375,STOPS=208,STOPN=392;
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('sim');
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const tx=(s,a,p)=>{const e=el('text',a,p);e.textContent=s;return e};
+const $=id=>document.getElementById(id);
+const defs=el('defs',{});
+const f=el('filter',{id:'glow',x:'-2',y:'-2',width:'5',height:'5'},defs);
+el('feGaussianBlur',{stdDeviation:'4',result:'b'},f);
+const m=el('feMerge',{},f);el('feMergeNode',{in:'b'},m);el('feMergeNode',{in:'SourceGraphic'},m);
+
+// décor
+el('rect',{x:0,y:0,width:W,height:H,fill:'#22302a'});
+const gBg=el('g',{}),gTr=el('g',{}),gCar=el('g',{}),gTop=el('g',{});
+el('rect',{x:0,y:236,width:W,height:128,fill:'#2b2f33'},gBg);
+for(let x=4;x<W;x+=14)for(const y of[V1,V2])el('rect',{x,y:y-G-8,width:7,height:2*G+16,fill:'#4a4038',rx:1},gBg);
+for(const y of[V1,V2])for(const r of[y-G,y+G])el('line',{x1:0,x2:W,y1:r,y2:r,stroke:'#b9bec4','stroke-width':4},gBg);
+// zones courtes
+const zcR=[V1,V2].map(y=>el('rect',{x:ZC0,y:y-G-10,width:ZC1-ZC0,height:2*G+20,fill:'rgba(63,208,255,.10)',stroke:'#3fd0ff','stroke-width':1.5,'stroke-dasharray':'6 4',rx:4},gBg));
+for(const x of[ZC0,ZC1])for(const y of[V1,V2])for(const r of[y-G,y+G])el('rect',{x:x-2,y:r-7,width:4,height:14,fill:'#ffc400'},gBg);
+tx('zones courtes (circuits de voie)',{x:ZC0-8,y:V2+G+22,'text-anchor':'end','font-size':12,'font-weight':600,fill:'#3fd0ff'},gBg);
+// route
+el('rect',{x:RX0,y:0,width:RX1-RX0,height:H,fill:'#3a3f45'},gBg);
+el('rect',{x:RX0,y:246,width:RX1-RX0,height:108,fill:'#55595e'},gBg);
+for(const y of[V1,V2])for(const r of[y-G,y+G])el('line',{x1:RX0,x2:RX1,y1:r,y2:r,stroke:'#9aa0a6','stroke-width':4},gBg);
+el('line',{x1:RC,x2:RC,y1:0,y2:240,stroke:'#e8e8e8','stroke-width':2,'stroke-dasharray':'14 10'},gBg);
+el('line',{x1:RC,x2:RC,y1:360,y2:H,stroke:'#e8e8e8','stroke-width':2,'stroke-dasharray':'14 10'},gBg);
+el('line',{x1:RX0+2,x2:RC,y1:STOPS,y2:STOPS,stroke:'#fff','stroke-width':4},gBg);
+el('line',{x1:RC,x2:RX1-2,y1:STOPN,y2:STOPN,stroke:'#fff','stroke-width':4},gBg);
+tx('↓',{x:RC-24,y:60,'font-size':22,fill:'#cfd4d8','text-anchor':'middle'},gBg);
+tx('↑',{x:RC+20,y:560,'font-size':22,fill:'#cfd4d8','text-anchor':'middle'},gBg);
+tx('Voie 1 →',{x:10,y:V1-G-14,'font-size':15,'font-weight':700,fill:'#eef1f3'},gBg);
+tx('← Voie 2',{x:W-10,y:V2+G+26,'font-size':15,'font-weight':700,fill:'#eef1f3','text-anchor':'end'},gBg);
+
+// pédales
+const PED=[
+ {tr:1,x:70,dir:1,type:'ann',lab:"Pédale d'annonce voie 1"},
+ {tr:1,x:770,dir:1,type:'fin',lab:'Pédale de réouverture voie 1'},
+ {tr:2,x:1130,dir:-1,type:'ann',lab:"Pédale d'annonce voie 2"},
+ {tr:2,x:430,dir:-1,type:'fin',lab:'Pédale de réouverture voie 2'}];
+for(const p of PED){const y=p.tr===1?V1-G:V2+G;
+  p.box=el('rect',{x:p.x-9,y:y-5,width:18,height:10,rx:3,fill:p.type==='ann'?'#ffc400':'#1fd16a',stroke:'#0b0f12','stroke-width':1.5},gBg);
+  const ly=p.tr===1?V1-G-24:V2+G+40;
+  const t=tx('',{x:p.x,y:ly,'font-size':12,'font-weight':600,fill:p.type==='ann'?'#ffc400':'#1fd16a','text-anchor':p.x<200?'start':p.x>1000?'end':p.type==='fin'&&p.tr===1?'start':'end'},gBg);
+  t.textContent=p.lab;if(p.type==='fin')t.setAttribute('x',p.tr===1?p.x-8:p.x+8);p.flash=0}
+
+// feux routiers + croix de Saint-André
+const LIGHTS=[];
+function feu(x,y,flip){
+  const g=el('g',{},gTop);
+  el('rect',{x:x-2,y:y-2,width:4,height:30,fill:'#8a949b'},g);
+  for(const a of[45,-45])el('rect',{x:x-16,y:y-34,width:32,height:6,rx:1,fill:'#fff',stroke:'#e11',transform:`rotate(${a} ${x} ${y-31})`},g);
+  el('rect',{x:x-11,y:y-16,width:22,height:22,rx:11,fill:'#0b0d0f',stroke:'#5b646b'},g);
+  const l=el('circle',{cx:x,cy:y-5,r:7,fill:'#3a1111'},g);LIGHTS.push({l,ph:flip});
+}
+feu(538,STOPS-6,0);feu(662,STOPS-6,1);feu(662,STOPN+40,0);feu(538,STOPN+40,1);
+const bell=el('g',{opacity:0},gTop);tx('sonnerie',{x:RC-80,y:STOPS-20,'text-anchor':'end','font-size':13,'font-weight':700,fill:'#ffc400'},bell);tx('sonnerie',{x:RC+80,y:STOPN+40,'font-size':13,'font-weight':700,fill:'#ffc400'},bell);
+
+// barrières (vue de dessus) : entrée = voie d'arrivée, sortie = voie de départ
+const BAR=[];
+function barriere(px,py,dx,openA,kind,lab){
+  const g=el('g',{},gTop);
+  el('rect',{x:px-6,y:py-6,width:12,height:12,rx:2,fill:'#e8e2d0',stroke:'#0b0f12'},gTop);
+  el('line',{x1:px,y1:py,x2:px+dx*38,y2:py,stroke:'#fff','stroke-width':6,'stroke-linecap':'round'},g);
+  el('line',{x1:px+dx*4,y1:py,x2:px+dx*38,y2:py,stroke:'#e11','stroke-width':6,'stroke-dasharray':'6 6'},g);
+  el('circle',{cx:px+dx*36,cy:py,r:2.5,fill:'#ff3b30'},g);
+  const b={g,px,py,openA,kind,p:0};BAR.push(b);
+  tx('barrière de '+lab,{x:px+(dx>0?-34:34),y:py+(py<300?-8:16),'font-size':11,'font-weight':600,fill:'#cfd4d8','text-anchor':dx>0?'end':'start'},gTop);
+}
+barriere(RX0,NB,1,-90,'in','entrée');
+const debris=el('g',{opacity:0},gTop);el('line',{x1:RX0,y1:NB,x2:RX0+10,y2:NB,stroke:'#fff','stroke-width':6,'stroke-linecap':'round'},debris);
+for(const[x,y,a]of[[RX0+22,NB+14,25],[RX0+34,NB-10,-40],[RX0+12,NB+26,70]]){el('rect',{x:x-8,y:y-3,width:16,height:6,fill:'#fff',stroke:'#e11','stroke-width':1.5,transform:`rotate(${a} ${x} ${y})`},debris)}
+tx('brisée',{x:RX0+14,y:NB-10,'font-size':12,'font-weight':700,fill:'#ff3b30'},debris);
+barriere(RX1,NB,-1,90,'out','sortie');
+barriere(RX1,SB,-1,-90,'in','entrée');
+barriere(RX0,SB,1,90,'out','sortie');
+
+// état
+let ignDone=false,goMsg='',goT=0,running=true,speed=1,traffic=true,trains=[],cars=[],nid=1,spawnS=1,spawnN=2.5;
+const ann={1:0,2:0},zc={1:false,2:false};
+let lights=false,tl=0,ed=0,entryT=0,exitT=0,clock=0;
+const TCOL=['#ffc400','#3fd0ff','#ff8a3d','#c78bff'];
+
+function mkTrain(tr,dir,x,v,label){
+  const g=el('g',{},gTr),col=TCOL[(nid-1)%TCOL.length];
+  const t={id:nid++,tr,dir,head:x,v,vn:v,st:'run',label,ann:false,g};
+  t.body=el('rect',{y:(tr===1?V1:V2)-15,height:30,width:TLEN,rx:8,fill:col,'fill-opacity':.85,stroke:'#0b0f12','stroke-width':1.5},g);
+  t.win=[];for(let i=0;i<4;i++)t.win.push(el('rect',{y:(tr===1?V1:V2)-6,height:12,width:26,rx:2,fill:'#0b0f12','fill-opacity':.55},g));
+  t.nose=el('rect',{y:(tr===1?V1:V2)-12,height:24,width:8,rx:3,fill:'#fff'},g);
+  t.lab=tx('T'+t.id,{y:(tr===1?V1:V2)+5,'font-size':13,'font-weight':700,fill:'#0b0f12','text-anchor':'middle'},g);
+  trains.push(t);
+}
+const CCOL=['#e63946','#f1faee','#457b9d','#2a9d8f','#e9c46a','#8d99ae','#f4a261'];
+function mkCar(dir){
+  const g=el('g',{},gCar),c={dir,y:dir>0?-50:H+10,v:70,g};
+  const x=dir>0?RC-30:RC+10,col=CCOL[Math.floor(Math.random()*CCOL.length)];
+  el('rect',{x,y:0,width:20,height:36,rx:6,fill:col,stroke:'#0b0f12','stroke-width':1.2},g);
+  el('rect',{x:x+3,y:dir>0?22:6,width:14,height:8,rx:2,fill:'#1b2b38'},g);
+  el('rect',{x:x+3,y:dir>0?6:24,width:14,height:5,rx:2,fill:'#1b2b38'},g);
+  cars.push(c);
+}
+
+function reset(){trains.forEach(t=>t.g.remove());cars.forEach(c=>c.g.remove());trains=[];cars=[];nid=1;
+  ann[1]=ann[2]=0;goMsg='';for(const k in an){an[k]=false;$('a_'+k).classList.remove('on');$('a_'+k).setAttribute('aria-pressed','false')}lights=false;tl=ed=entryT=exitT=0;BAR.forEach(b=>b.p=0);PED.forEach(p=>p.flash=0)}
+
+$('play').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Lecture';e.target.classList.toggle('on',running)};
+const free=(tr,x0,x1)=>trains.every(t=>t.tr!==tr||Math.max(t.head,t.head-t.dir*TLEN)<x0||Math.min(t.head,t.head-t.dir*TLEN)>x1);
+$('t1').onclick=()=>{if(free(1,-200,200))mkTrain(1,1,-20,SPEEDS[tSpeed],'voie 1, vitesse '+tSpeed)};
+$('t2').onclick=()=>{if(free(2,1000,1400))mkTrain(2,-1,W+20,SPEEDS[tSpeed],'voie 2, vitesse '+tSpeed)};
+for(const k in SPEEDS)$('v_'+k).onclick=()=>{tSpeed=k;for(const j in SPEEDS){$('v_'+j).classList.toggle('on',j===k);$('v_'+j).setAttribute('aria-pressed',j===k)}};
+for(const k in an)$('a_'+k).onclick=e=>{an[k]=!an[k];e.target.classList.toggle('on',an[k]);e.target.setAttribute('aria-pressed',an[k])};
+$('go').onclick=()=>{let n=0;for(const t of trains)if(t.st==='stopped'||t.st==='halt'){t.st='mav';n++}goMsg=n?'Train remis en marche : franchissement du passage à niveau à vitesse réduite.':'Aucun train arrêté.';goT=4};
+$('t1r').onclick=()=>{if(free(1,900,1200))mkTrain(1,-1,940,SLOW,'voie 1, contre-sens, lent')};
+$('t2s').onclick=()=>{if(free(2,880,1100))mkTrain(2,-1,900,SLOW,'voie 2, lent, parti après la pédale')};
+$('cars').onclick=e=>{traffic=!traffic;e.target.classList.toggle('on',traffic)};
+$('reset').onclick=reset;
+$('spd').oninput=e=>speed=+e.target.value;
+
+const span=t=>[Math.min(t.head,t.head-t.dir*TLEN),Math.max(t.head,t.head-t.dir*TLEN)];
+function step(dt){
+  clock+=dt;
+  const anomaly=an.broken||an.noclose||an.nolight;
+  for(const t of trains){
+    const sp=t.dir>0?RX0-25:RX1+25,dist=t.dir>0?sp-t.head:t.head-sp;
+    if(t.st==='run'&&anomaly&&dist>0&&dist<VIS)t.st=t.v*t.v/(2*DEC)<=dist?'brake':'pass';
+    if(t.st==='brake'){t.v=Math.min(t.v,Math.sqrt(2*DEC*Math.max(0,dist)));if(dist<=1||t.v<0.5){t.v=0;t.st='stopped'}}
+    else if(t.st==='mav'){t.v=Math.min(16,t.v+10*dt);const clear=t.dir>0?t.head-TLEN>RX1+5:t.head+TLEN<RX0-5;if(clear)t.st='run'}
+    else if(t.st==='run')t.v=Math.min(t.vn,t.v+20*dt);
+    else if(t.st==='stopped'||t.st==='halt')t.v=0;
+    else if(t.st==='pass'){const de=t.dir>0?W-20-t.head:t.head-20;t.v=Math.min(t.v,Math.sqrt(2*DEC*Math.max(0,de)));if(t.v<0.5){t.v=0;t.st='halt'}}
+    const old=t.head;t.head+=t.dir*t.v*dt;
+    for(const p of PED){if(p.tr!==t.tr||p.dir!==t.dir)continue;
+      if((old-p.x)*(t.head-p.x)<=0&&old!==p.x){p.flash=0.8;
+        if(p.type==='ann'){ann[t.tr]++;t.ann=true}else if(t.ann){ann[t.tr]--;t.ann=false}}}}
+  trains=trains.filter(t=>{const[a,b]=span(t);if(b<-40||a>W+40){t.g.remove();return false}return true});
+  for(const p of PED)p.flash=Math.max(0,p.flash-dt);
+  zc[1]=trains.some(t=>{const[a,b]=span(t);return t.tr===1&&b>ZC0&&a<ZC1});
+  zc[2]=trains.some(t=>{const[a,b]=span(t);return t.tr===2&&b>ZC0&&a<ZC1});
+  const demand=ann[1]>0||ann[2]>0||zc[1]||zc[2];
+  if(demand){if(!lights){lights=true;tl=0}else if(entryT===0&&BAR[0].p>0)tl=Math.max(tl,1.5);tl+=dt;
+    entryT=tl>=1.2?1:0;const ein=BAR.filter(b=>b.kind==='in').every(b=>b.p>=1);ed=ein?ed+dt:0;exitT=ed>=0.4?1:0;if(an.noclose)entryT=exitT=0}
+  else{entryT=exitT=0;ed=0;tl=0;if(BAR.every(b=>b.p<=0))lights=false}
+  for(const b of BAR){const tg=b.kind==='in'?entryT:exitT;b.p+=Math.sign(tg-b.p)*Math.min(Math.abs(tg-b.p),dt/1.6)}
+  if(goT>0){goT-=dt;if(goT<=0)goMsg=''}
+  // voitures
+  if(traffic){spawnS-=dt;spawnN-=dt;
+    if(spawnS<=0){if(cars.filter(c=>c.dir>0).every(c=>c.y>10)){mkCar(1)}spawnS=2+Math.random()*3}
+    if(spawnN<=0){if(cars.filter(c=>c.dir<0).every(c=>c.y<H-60)){mkCar(-1)}spawnN=2+Math.random()*3}}
+  if(!lights)ignDone=false;
+  if(an.noclose&&lights&&!ignDone){
+    const near=Math.min(...trains.map(t=>{const d=t.dir>0?RX0-t.head:t.head-RX1;return d>0?d:Infinity}),Infinity);
+    if(near>180&&near<Infinity){
+      const cand=cars.filter(c=>c.dir>0?c.y+36<=STOPS+1:c.y>=STOPN-1).sort((a,b)=>(a.dir>0?STOPS-a.y-36:a.y-STOPN)-(b.dir>0?STOPS-b.y-36:b.y-STOPN))[0];
+      if(cand){cand.ign=true;cand.v=Math.max(cand.v,50);ignDone=true}else if(traffic&&cars.filter(c=>c.dir>0).every(c=>c.y>10)){mkCar(1)}}}
+  for(const c of cars){
+    let dist=Infinity;
+    if(c.dir>0){const fr=c.y+36;if(!c.ign&&((lights&&!an.nolight)||(!an.broken&&BAR[0].p>.15))&&fr<=STOPS+1)dist=Math.min(dist,STOPS-2-fr);
+      for(const o of cars)if(o!==c&&o.dir>0&&o.y>c.y)dist=Math.min(dist,o.y-10-fr)}
+    else{const fr=c.y;if(!c.ign&&((lights&&!an.nolight)||BAR[2].p>.15)&&fr>=STOPN-1)dist=Math.min(dist,fr-(STOPN+2));
+      for(const o of cars)if(o!==c&&o.dir<0&&o.y<c.y)dist=Math.min(dist,fr-(o.y+46))}
+    const va=Math.min(70,Math.sqrt(2*120*Math.max(0,dist)));
+    c.v=c.v>va?va:Math.min(va,c.v+60*dt);c.y+=c.dir*c.v*dt;
+  }
+  cars=cars.filter(c=>{if(c.y>H+60||c.y<-80){c.g.remove();return false}return true});
+}
+
+const rows=[['Annonce voie 1'],['Annonce voie 2'],['Zone courte voie 1'],['Zone courte voie 2'],['Feux routiers'],["Barrières d'entrée"],['Barrières de sortie'],['Anomalies']];
+const tb=$('tb');rows.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML='<th></th><td></td>';tr.cells[0].textContent=r[0];tb.appendChild(tr);r.el=tr.cells[1]});
+const setRow=(i,txt,bad)=>{const c=rows[i].el;if(c.textContent!==txt){c.textContent=txt;c.className=bad?'ko':'ok'}};
+const pct=p=>p<=0?'levées':p>=1?'baissées':(Math.round(p*100)+' % fermées');
+function draw(){
+  for(const b of BAR)b.g.setAttribute('transform',`rotate(${b.openA*(1-b.p)} ${b.px} ${b.py})`);
+  BAR[0].g.setAttribute('opacity',an.broken?0:1);debris.setAttribute('opacity',an.broken?1:0);
+  const on=Math.floor(clock*2)%2;
+  for(const L of LIGHTS){const lit=lights&&!an.nolight&&((on+L.ph)%2===0);L.l.setAttribute('fill',lit?'#ff3b30':'#3a1111');lit?L.l.setAttribute('filter','url(#glow)'):L.l.removeAttribute('filter')}
+  bell.setAttribute('opacity',lights&&!an.nolight?(on?1:.4):0);
+  zcR.forEach((r,i)=>{const o=zc[i+1];r.setAttribute('fill',o?'rgba(255,59,48,.22)':'rgba(63,208,255,.10)');r.setAttribute('stroke',o?'#ff3b30':'#3fd0ff')});
+  for(const p of PED){if(p.flash>0){p.box.setAttribute('filter','url(#glow)');p.box.setAttribute('fill','#fff')}else{p.box.removeAttribute('filter');p.box.setAttribute('fill',p.type==='ann'?'#ffc400':'#1fd16a')}}
+  for(const t of trains){const[a]=span(t);t.body.setAttribute('x',a);
+    t.win.forEach((w,i)=>w.setAttribute('x',a+22+i*32));t.nose.setAttribute('x',t.dir>0?t.head-10:t.head+2);t.lab.setAttribute('x',a+TLEN/2)}
+  for(const c of cars){c.g.setAttribute('transform',`translate(0 ${c.y})`);if(c.ign&&!c.mk){c.mk=1;const x=c.dir>0?RC-30:RC+10;el('rect',{x:x-4,y:-4,width:28,height:44,rx:8,fill:'none',stroke:'#ff3b30','stroke-width':2.5,class:'blink'},c.g)}}
+  const ein=BAR.filter(b=>b.kind==='in'),eout=BAR.filter(b=>b.kind==='out');
+  const pin=ein[0].p,pout=eout[0].p,demand=ann[1]>0||ann[2]>0||zc[1]||zc[2];
+  let st,ph;
+  if(!lights){st=-1;ph='Passage ouvert : feux éteints, barrières levées.'}
+  else if(!demand){st=5;ph='Réouverture : les barrières se relèvent, puis les feux s\'éteignent.'}
+  else if(entryT===0){st=1;ph='Annonce : feux rouges clignotants et sonnerie, les véhicules s\'arrêtent.'}
+  else if(pin<1){st=2;ph='Fermeture des barrières d\'entrée.'}
+  else if(pout<1){st=3;ph='Fermeture des barrières de sortie : les véhicules engagés ont dégagé.'}
+  else{st=4;ph='Passage à niveau fermé : le train peut passer.'}
+  if(lights&&demand&&!(ann[1]||ann[2]))ph+=trains.some(t=>t.ann===false&&t.label.includes('lent')&&zc[t.tr])?' Fermeture commandée par la zone courte : train non annoncé par la pédale.':' Zone courte encore occupée : le passage reste fermé.';
+  const al=[an.broken&&'barrière d\'entrée brisée par un véhicule',an.noclose&&'le passage à niveau ne se ferme pas, un véhicule traverse devant le train',an.nolight&&'feux routiers et sonnerie hors service'].filter(Boolean);
+  if(al.length)ph='ANOMALIE : '+al.join(', ')+'. Le conducteur s\'arrête avant le passage s\'il en a la distance. '+ph;
+  if(goMsg)ph=goMsg+' '+ph;
+  $('phase').textContent=ph;$('phase').style.color=al.length?'var(--r)':'';
+  [...$('steps').children].forEach((li,i)=>li.classList.toggle('on',i===st||(i===0&&PED.some(p=>p.type==='ann'&&p.flash>0))));
+  setRow(0,ann[1]?'Annoncé':'Aucune',ann[1]>0);setRow(1,ann[2]?'Annoncé':'Aucune',ann[2]>0);
+  setRow(2,zc[1]?'Occupée':'Libre',zc[1]);setRow(3,zc[2]?'Occupée':'Libre',zc[2]);
+  setRow(4,lights?'Rouges clignotants':'Éteints',lights);setRow(5,pct(pin),pin>0);setRow(6,pct(pout),pout>0);setRow(7,al.length?al.join(' ; '):'Aucune',al.length>0);
+  const ST={run:'',brake:', freine pour s\'arrêter avant le passage',stopped:', arrêté avant le passage à niveau : attend la remise en marche',mav:', franchit le passage à vitesse réduite',pass:', trop près pour s\'arrêter avant le passage : le franchit puis s\'arrête',halt:', arrêté après le passage : attend la remise en marche'};
+  $('trains').textContent=trains.map(t=>`T${t.id} : ${t.label}${t.ann?' (annoncé)':''}${ST[t.st]}`).join('  ·  ');
+}
+
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*speed;prev=now;if(running)step(dt);draw();requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
